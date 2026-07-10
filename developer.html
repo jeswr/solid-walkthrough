@@ -357,13 +357,15 @@
     </p>
 
     <figure class="app-embed">
-      <!-- First-party SAME-ORIGIN embed of our own Access Manager (jeswr.github.io/solid-access-manager
-           inside jeswr.github.io/solid-walkthrough). On a same-origin embed, sandbox with
-           allow-scripts + allow-same-origin provides no isolation, so no sandbox attribute is
-           used and no isolation is claimed. -->
+      <!-- First-party embed of our own Access Manager (jeswr.github.io/solid-access-manager inside
+           jeswr.github.io/solid-walkthrough). The sandbox WITHOUT allow-same-origin puts the frame in
+           an opaque origin, so the embedded app cannot script or read this parent page; allow-scripts
+           lets the demo run. The fixture-only demo needs no same-origin storage — app-shell's theme
+           falls back when localStorage is blocked. -->
       <iframe src="https://jeswr.github.io/solid-access-manager/?demo=inbox"
               title="The real Access Manager inbox, running on sample data"
               loading="lazy"
+              sandbox="allow-scripts allow-popups"
               referrerpolicy="no-referrer"></iframe>
       <figcaption>The <strong>actual Access Manager app</strong> (its Inbox view), embedded live
         on inert sample data via the injected-mock-controller seam — the clinic-app request,

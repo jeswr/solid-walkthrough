@@ -264,7 +264,8 @@
       <li><strong>blood.ttl</strong> (a test result inside Health) &rarr; <strong>Dr. Bex</strong>
         can <em>Read</em> — marked <em>inherited</em>, because it flows down from his
         folder-level share, not from a rule on the file itself. Inheritance follows the
-        <em>person</em>: what flows down is Bex's own access, never anyone else's.</li>
+        <em>agent</em> — the person, app, group, or public the folder was shared with: what flows
+        down is Bex's own access, never anyone else's.</li>
       <li><strong>Profile card</strong> &rarr; <em>Public</em> can Read — anyone on the web,
         flagged loudly, because that's the one you most want to notice.</li>
       <li>Flipping to <strong>by person</strong>: Dr. Bex &rarr; Read on the Health folder and,
@@ -275,13 +276,15 @@
         is the next section.</li>
     </ul>
     <figure class="app-embed">
-      <!-- First-party SAME-ORIGIN embed of our own Access Manager (jeswr.github.io/solid-access-manager
-           inside jeswr.github.io/solid-walkthrough). On a same-origin embed, sandbox with
-           allow-scripts + allow-same-origin provides no isolation, so no sandbox attribute is
-           used and no isolation is claimed. -->
+      <!-- First-party embed of our own Access Manager (jeswr.github.io/solid-access-manager inside
+           jeswr.github.io/solid-walkthrough). The sandbox WITHOUT allow-same-origin puts the frame in
+           an opaque origin, so the embedded app cannot script or read this parent page; allow-scripts
+           lets the demo run. The fixture-only demo needs no same-origin storage — app-shell's theme
+           falls back when localStorage is blocked. -->
       <iframe src="https://jeswr.github.io/solid-access-manager/?demo=dashboard"
               title="The real Access Manager dashboard, running on sample data"
               loading="lazy"
+              sandbox="allow-scripts allow-popups"
               referrerpolicy="no-referrer"></iframe>
       <figcaption>This is the <strong>actual Access Manager app</strong>, embedded live on inert
         sample data matching Ada's story (note its "Demo — sample data" banner). Click around:
@@ -292,7 +295,7 @@
     <p>
       <strong>Direct vs. inherited</strong>, in plain terms: <em>direct</em> means the share was
       made on that very thing; <em>inherited</em> means it flows down from a folder above it —
-      to the same person the folder was shared with, never to anyone new. To
+      to the same agent (person, app, group, or public) the folder was shared with, never to anyone new. To
       change an inherited share you deal with the folder, not the file — the dashboard tells you
       which is which, so you know where to click.
     </p>
@@ -325,13 +328,15 @@
       this approval still covers only those three files.
     </p>
     <figure class="app-embed">
-      <!-- First-party SAME-ORIGIN embed of our own Access Manager (jeswr.github.io/solid-access-manager
-           inside jeswr.github.io/solid-walkthrough). On a same-origin embed, sandbox with
-           allow-scripts + allow-same-origin provides no isolation, so no sandbox attribute is
-           used and no isolation is claimed. -->
+      <!-- First-party embed of our own Access Manager (jeswr.github.io/solid-access-manager inside
+           jeswr.github.io/solid-walkthrough). The sandbox WITHOUT allow-same-origin puts the frame in
+           an opaque origin, so the embedded app cannot script or read this parent page; allow-scripts
+           lets the demo run. The fixture-only demo needs no same-origin storage — app-shell's theme
+           falls back when localStorage is blocked. -->
       <iframe src="https://jeswr.github.io/solid-access-manager/?demo=inbox"
               title="The real Access Manager inbox, running on sample data"
               loading="lazy"
+              sandbox="allow-scripts allow-popups"
               referrerpolicy="no-referrer"></iframe>
       <figcaption>The <strong>actual Access Manager inbox</strong>, embedded live on inert sample
         data: the clinic app's pending request, already resolved to the concrete files it would
@@ -425,9 +430,9 @@
       In the Access Manager's <strong>history</strong> view, every decision left a receipt:
       <em>"Shared /health/ with Dr. Bex (Read)"</em>, <em>"Approved Clinic App — health data
       (Read, 30d)"</em> — each with its date and a receipt id. Ada finds the clinic-app grant
-      and clicks <strong>Revoke</strong>. One click; a new receipt — <em>"Revoked Clinic App
-      access"</em> — joins the trail. Nothing is erased: the history keeps the share, the
-      approval, <em>and</em> the revocation, so she can always reconstruct what happened.
+      and clicks <strong>Revoke</strong>. One click, and the withdrawal is recorded —
+      <em>"Revoked Clinic App access"</em> shows in the history. Nothing is erased: it keeps the
+      share, the approval, <em>and</em> the revocation, so she can always reconstruct what happened.
     </p>
     <p>
       Now the part worth understanding precisely. Revoking removes exactly
