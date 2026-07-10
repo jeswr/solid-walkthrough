@@ -246,6 +246,35 @@ figcaption { font-size: 0.85rem; color: var(--text-faint); margin-top: 0.5rem; t
 .diagram-text { fill: var(--text); font: 500 13px ui-sans-serif, system-ui, sans-serif; }
 .diagram-text-soft { fill: var(--text-soft); font: 400 11px ui-monospace, Menlo, monospace; }
 .diagram-line { stroke: var(--text-faint); stroke-width: 1.5; fill: none; }
+.diagram-sunken { fill: var(--bg-sunken); }
+
+/* Wide sketches scroll inside their own box — the page never scrolls horizontally. */
+.fig-scroll { overflow-x: auto; }
+.fig-scroll svg { min-width: 34rem; }
+
+/* ---- live app embeds (the real Access Manager on sample data) ---- */
+.app-embed {
+  margin: 1.75rem 0;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 0.5rem 0.5rem 0.25rem;
+}
+.app-embed iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 11;
+  min-height: 24rem;
+  max-height: 42rem;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) - 4px);
+  background: var(--bg);
+}
+.app-embed figcaption {
+  text-align: left;
+  padding: 0.5rem 0.5rem 0.35rem;
+}
 
 footer.site {
   max-width: 52rem;

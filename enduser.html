@@ -4,8 +4,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>For everyone — how to use your Solid pod (coming next)</title>
-  <meta name="description" content="A plain-language walkthrough of using a Solid pod: signing in, sharing, reviewing and revoking access. Section outline; full content coming next.">
+  <title>For everyone — using your Solid pod, step by step</title>
+  <meta name="description" content="A plain-language walkthrough of using a Solid pod: what a pod is, signing in once, sharing a folder, reviewing and approving access requests, and taking access back — with the real Access Manager embedded on sample data.">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -22,15 +22,17 @@
     <p class="eyebrow">For everyone</p>
     <h1>Using your pod, step by step</h1>
     <p class="lede">
-      The plain-language half of the walkthrough. This is the section outline; the full,
-      screenshot-led content is being written next. Each section below is the everyday twin of a
-      technical section in the <a href="developer.html">under-the-hood version</a>.
+      The plain-language half of the walkthrough. No jargon: what a pod is, and how Ada signs
+      in, shares her Health folder, reviews what a clinic app asks for, and takes access back.
+      Each section is the everyday twin of a technical section in the
+      <a href="developer.html">under-the-hood version</a> — the same moment, with the lid closed.
     </p>
 
     <p class="note">
-      <strong>Coming next.</strong> The headings below are stable anchors so the under-the-hood
-      version can already link here. Each will get its clicks-and-screenshots walkthrough, grounded
-      in what Pod Manager, the Access Manager, and the browser extension actually do today.
+      <strong>What you're looking at.</strong> Two sections below embed the <em>real</em> Access
+      Manager app, running on inert sample data that matches Ada's story — you can click around
+      in it right here. Everything else is described the way the tools actually behave today;
+      where something isn't built yet, we say so plainly.
     </p>
 
     <!-- ======== SCENARIO SPINE — byte-identical across index / developer / enduser (enforced by scripts/check-links.mjs) ======== -->
@@ -59,51 +61,472 @@
     </section>
     <!-- ======== /SCENARIO SPINE ======== -->
 
+    <!-- ============================ 1 ============================ -->
     <h2 id="what-is-a-pod">Your pod, your ID</h2>
-    <p>What a pod is (a private online space you own) and what a WebID is (a link that is your ID
-      card). <em>Full content coming next.</em></p>
+    <p>
+      A <strong>pod</strong> is a private online space that belongs to you. It looks like a
+      personal drive — folders and files — with one big difference: the rules about who can see
+      or change each thing are <em>yours</em>, and they are enforced by your pod's own server,
+      not by whichever app you happen to be using that day. Ada keeps a <strong>Health</strong>
+      folder in hers: test results, notes, a symptom diary.
+    </p>
+    <p>
+      Your <strong>WebID</strong> is your ID card — and it's simply a web link. Ada's WebID is a
+      link anyone can open to see her public card (her name, maybe a photo); more importantly,
+      apps and people use that link <em>as her identity</em>. Dr. Bex has his own WebID. When Ada
+      shares her Health folder "with Dr. Bex", she is really pointing at his WebID.
+    </p>
+    <figure>
+      <div class="fig-scroll">
+      <svg viewBox="0 0 640 300" role="img" aria-labelledby="figpodtitle">
+        <title id="figpodtitle">Your pod is a space you own; your WebID is a web link that works as your ID card; the pod's server checks every visitor against your rules.</title>
+        <text class="diagram-text-soft" x="24" y="28">ADA'S POD — A SPACE SHE OWNS</text>
+        <rect class="diagram-fill diagram-stroke" x="24" y="40" width="280" height="220" rx="10"/>
+        <text class="diagram-text" x="40" y="66">Ada's pod</text>
+        <rect class="diagram-accent" x="40" y="80" width="248" height="52" rx="8"/>
+        <text class="diagram-text" x="52" y="102">Health</text>
+        <text class="diagram-text-soft" x="52" y="120">results · notes · symptom diary</text>
+        <rect class="diagram-fill diagram-stroke" x="40" y="142" width="248" height="44" rx="8"/>
+        <text class="diagram-text" x="52" y="162">Profile card</text>
+        <text class="diagram-text-soft" x="52" y="178">her public info</text>
+        <rect class="diagram-fill diagram-stroke" x="40" y="196" width="248" height="44" rx="8"/>
+        <text class="diagram-text" x="52" y="216">Everything else</text>
+        <text class="diagram-text-soft" x="52" y="232">photos, notes, …</text>
 
+        <text class="diagram-text-soft" x="372" y="28">HER ID CARD — A WEB LINK</text>
+        <rect class="diagram-fill diagram-stroke" x="372" y="40" width="244" height="104" rx="10"/>
+        <text class="diagram-text" x="388" y="68">Ada</text>
+        <text class="diagram-text-soft" x="388" y="90">https://ada.example/#me</text>
+        <text class="diagram-text-soft" x="388" y="112">one link = her ID everywhere</text>
+
+        <rect class="diagram-fill diagram-stroke" x="372" y="180" width="244" height="80" rx="10"/>
+        <text class="diagram-text" x="388" y="206">Visitors</text>
+        <text class="diagram-text-soft" x="388" y="226">Dr. Bex · the clinic app · any site</text>
+        <line class="diagram-line" x1="368" y1="220" x2="312" y2="220" marker-end="url(#podarr)"/>
+
+        <text class="diagram-text-soft" x="320" y="290" text-anchor="middle">Every request is checked by the pod's server against Ada's rules — every time, not just the first.</text>
+        <defs>
+          <marker id="podarr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L6,3 L0,6 Z" fill="var(--text-faint)"/>
+          </marker>
+        </defs>
+      </svg>
+      </div>
+      <figcaption>The whole model in one picture: a space you own, a link that is your ID, and a
+        doorkeeper that checks your rules on every visit.</figcaption>
+    </figure>
+    <p>
+      The way to hold the whole picture in your head: <strong>apps are visitors, and your pod's
+      server is the doorkeeper.</strong> Every single time an app or a person asks for a file —
+      every time, not just the first — the server checks your rules and answers yes or no. That
+      is why you can change your mind later and it actually sticks (see
+      <a href="#revoke">Taking access back</a>).
+    </p>
+
+    <!-- ============================ 2 ============================ -->
     <h2 id="sign-in">Signing in</h2>
-    <p>Pick a provider or paste your WebID, approve once, and stay signed in on your next visit.
-      <em>Full content coming next.</em>
-      &mdash; Under the hood: <a href="developer.html#sign-in-internals">Identity &amp; login</a>.</p>
+    <p class="seealso">&rarr; Under the hood: <a href="developer.html#sign-in-internals">Identity
+      &amp; login</a> (your side) and <a href="developer.html#server-auth-internals">what the
+      server checks</a> (the pod's side).</p>
+    <p class="beat"><span class="beat-label">The story</span>
+      Before anything else can happen, Ada — and later Dr. Bex — has to sign in. Once each.</p>
+    <p>
+      You don't create a new account for every app. You sign in <em>with your WebID</em>: the app
+      either offers a list of sign-in services (the service that vouches for you, often the same
+      one hosting your pod) or lets you paste your WebID link. It then sends you to
+      <em>your</em> sign-in service, you approve once — on that service's own page, so
+      <strong>the app never sees your password</strong> — and you land back in the app, signed in.
+    </p>
+    <figure>
+      <div class="fig-scroll">
+      <svg viewBox="0 0 640 230" role="img" aria-labelledby="figsignintitle">
+        <title id="figsignintitle">The sign-in-once flow: you open the app, it sends you to your own sign-in service, you approve there, and you come back signed in. On later visits a sealed key in your browser resumes the session without a popup.</title>
+        <rect class="diagram-fill diagram-stroke" x="24" y="48" width="120" height="52" rx="8"/>
+        <text class="diagram-text" x="84" y="79" text-anchor="middle">You</text>
+        <rect class="diagram-fill diagram-stroke" x="250" y="48" width="140" height="52" rx="8"/>
+        <text class="diagram-text" x="320" y="79" text-anchor="middle">The app</text>
+        <rect class="diagram-accent" x="470" y="40" width="150" height="68" rx="8"/>
+        <text class="diagram-text" x="545" y="68" text-anchor="middle">Your sign-in</text>
+        <text class="diagram-text" x="545" y="88" text-anchor="middle">service</text>
 
+        <line class="diagram-line" x1="144" y1="74" x2="246" y2="74" marker-end="url(#siarr)"/>
+        <text class="diagram-text-soft" x="195" y="64" text-anchor="middle">1 · open it</text>
+        <line class="diagram-line" x1="390" y1="60" x2="466" y2="60" marker-end="url(#siarr)"/>
+        <text class="diagram-text-soft" x="428" y="50" text-anchor="middle">2 · sends you over</text>
+        <line class="diagram-line" x1="466" y1="92" x2="394" y2="92" marker-end="url(#siarr)"/>
+        <text class="diagram-text-soft" x="430" y="110" text-anchor="middle">3 · back, signed in</text>
+        <text class="diagram-text-soft" x="530" y="130" text-anchor="middle">you approve there —</text>
+        <text class="diagram-text-soft" x="530" y="146" text-anchor="middle">your password never</text>
+        <text class="diagram-text-soft" x="530" y="162" text-anchor="middle">reaches the app</text>
+
+        <rect class="diagram-fill diagram-stroke" x="24" y="176" width="592" height="44" rx="8" stroke-dasharray="4 3"/>
+        <text class="diagram-text" x="40" y="196">Next visit: no popup.</text>
+        <text class="diagram-text-soft" x="40" y="212">A sealed key in your browser lets the app resume your session. Signing out clears it.</text>
+        <defs>
+          <marker id="siarr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L6,3 L0,6 Z" fill="var(--text-faint)"/>
+          </marker>
+        </defs>
+      </svg>
+      </div>
+      <figcaption>Sign in once, on your own sign-in service's page; the app only ever gets a
+        "yes, this is Ada" that it can prove to the pod.</figcaption>
+    </figure>
+    <p>
+      <strong>Staying signed in</strong> works the way you'd hope: close the tab, come back
+      tomorrow, and you're still signed in — no popup, no redirect. What's honestly happening
+      underneath: after you approve, your browser keeps a <em>sealed key</em> for that app. It is
+      not your password, and it can't be read out as text — the app just quietly uses it to pick
+      your session back up. Signing out throws it away. Only if that quiet resume fails do you
+      see the sign-in screen again.
+    </p>
+    <p>
+      One thing signing in does <em>not</em> do: it only proves <strong>who you are</strong>. It
+      doesn't hand the app anyone else's data. When Dr. Bex signs into his clinic app, the app
+      can act <em>as Bex</em> — and Ada's pod still only shows him exactly what Ada has shared.
+    </p>
+
+    <!-- ============================ 3 ============================ -->
     <h2 id="share-a-folder">Sharing a folder</h2>
-    <p>Beat&nbsp;1 — Ada shares her Health folder with Dr. Bex from Pod Manager: add a person, pick
-      "can view" or "can edit", see who already has access. <em>Full content coming next.</em>
-      &mdash; Under the hood: <a href="developer.html#wac-internals">How access is enforced (WAC)</a>.</p>
+    <p class="seealso">&rarr; Under the hood:
+      <a href="developer.html#wac-internals">How access is enforced (WAC)</a>.</p>
+    <p class="beat"><span class="beat-label">The story</span>
+      Beat&nbsp;1 — Ada shares her Health folder with Dr. Bex, from Pod Manager.</p>
+    <p>
+      In <strong>Pod Manager</strong>, Ada opens her Health folder and hits <em>Share</em>. The
+      sharing panel shows three things: <strong>who already has access</strong> (right now, just
+      Ada — the owner), a box to <strong>add a person</strong> by their WebID, and a choice
+      between <strong>"can view"</strong> and <strong>"can edit"</strong>. She pastes Dr. Bex's
+      WebID, leaves it on "can view", and shares.
+    </p>
+    <figure>
+      <div class="fig-scroll">
+      <svg viewBox="0 0 560 360" role="img" aria-labelledby="figsharetitle">
+        <title id="figsharetitle">A sketch of Pod Manager's sharing panel: the list of who already has access, a box to add a person by WebID, a can-view or can-edit choice, and a Share button.</title>
+        <rect class="diagram-fill diagram-stroke" x="60" y="16" width="440" height="328" rx="12"/>
+        <text class="diagram-text" x="80" y="48">Share &#8220;Health&#8221;</text>
+        <line class="diagram-line" x1="80" y1="62" x2="480" y2="62" opacity="0.4"/>
 
+        <text class="diagram-text-soft" x="80" y="88">WHO HAS ACCESS</text>
+        <text class="diagram-text" x="80" y="114">Ada (you)</text>
+        <text class="diagram-text-soft" x="480" y="114" text-anchor="end">Owner</text>
+        <text class="diagram-text-soft" x="80" y="138">No one else has access yet.</text>
+        <line class="diagram-line" x1="80" y1="158" x2="480" y2="158" opacity="0.4"/>
+
+        <text class="diagram-text-soft" x="80" y="186">ADD A PERSON</text>
+        <rect class="diagram-sunken diagram-stroke" x="80" y="198" width="400" height="36" rx="8"/>
+        <text class="diagram-text-soft" x="92" y="221">https://bex.example/profile#me</text>
+
+        <rect class="diagram-accent" x="80" y="250" width="110" height="32" rx="8"/>
+        <text class="diagram-text" x="135" y="270" text-anchor="middle">Can view</text>
+        <rect class="diagram-fill diagram-stroke" x="196" y="250" width="110" height="32" rx="8"/>
+        <text class="diagram-text" x="251" y="270" text-anchor="middle">Can edit</text>
+        <rect class="diagram-accent" x="390" y="250" width="90" height="32" rx="8"/>
+        <text class="diagram-text" x="435" y="270" text-anchor="middle">Share</text>
+
+        <text class="diagram-text-soft" x="80" y="312">Sharing the folder covers everything inside it —</text>
+        <text class="diagram-text-soft" x="80" y="328">including files added later.</text>
+      </svg>
+      </div>
+      <figcaption>The Pod Manager sharing panel, sketched: existing access at the top, add a
+        person by their WebID, pick view or edit.</figcaption>
+    </figure>
+    <p>
+      What just happened: Pod Manager wrote an <strong>access rule that lives with the folder, in
+      Ada's pod</strong> — not inside the app. Ada could stop using Pod Manager tomorrow and the
+      share would still stand, because it's the pod's server (the doorkeeper) that enforces the
+      rule, on every request Dr. Bex makes.
+    </p>
+    <p>
+      One behaviour worth remembering: <strong>a folder share covers what's inside it</strong>.
+      The results, the notes, and the diary are all readable by Bex now — and a new test result
+      Ada adds next month will be too, automatically, unless that specific file is given its own
+      rule. That inheritance is convenient, and it also explains most "wait, why can they see
+      this?" surprises later (see <a href="#when-things-look-wrong">When things look wrong</a>).
+    </p>
+
+    <!-- ============================ 4 ============================ -->
     <h2 id="review-access">Reviewing access</h2>
-    <p>Beat&nbsp;3a — the Access Manager's dashboard: what's shared, with whom, and in plain terms
-      (by thing and by person, with public access flagged). <em>Full content coming next.</em>
-      &mdash; Under the hood:
-      <a href="developer.html#access-management-internals">the access-management tooling</a>.</p>
+    <p class="seealso">&rarr; Under the hood:
+      <a href="developer.html#access-management-internals">how the access-management tooling is
+      implemented</a>.</p>
+    <p class="beat"><span class="beat-label">The story</span>
+      Beat&nbsp;3a — months of sharing add up. Ada opens the Access Manager's dashboard to see
+      what she has actually shared, in plain terms.</p>
+    <p>
+      The <strong>Access Manager</strong> dashboard answers one question — "what have I shared?" —
+      two ways. <strong>By thing:</strong> pick a file or folder and see who can reach it.
+      <strong>By person:</strong> pick a person or app and see everything they can reach. On
+      Ada's pod that reads:
+    </p>
+    <ul>
+      <li><strong>Health folder</strong> &rarr; Dr. Bex can <em>Read</em> — a direct share.</li>
+      <li><strong>Profile card</strong> &rarr; <em>Public</em> can Read — anyone on the web,
+        flagged loudly, because that's the one you most want to notice.</li>
+      <li><strong>blood.ttl</strong> (a test result inside Health) &rarr; the Clinic App can
+        <em>Read</em> — marked <em>inherited</em>, because it comes from the folder-level grant,
+        not from a rule on the file itself.</li>
+      <li>Flipping to <strong>by person</strong>: Dr. Bex &rarr; Read on the Health folder; the
+        Clinic App &rarr; Read on her <em>health data</em>, time-boxed to 30 days with its
+        purpose (care coordination) shown; Public &rarr; Read on the profile card only.</li>
+    </ul>
+    <figure class="app-embed">
+      <iframe src="https://jeswr.github.io/solid-access-manager/?demo=dashboard"
+              title="The real Access Manager dashboard, running on sample data"
+              loading="lazy"
+              sandbox="allow-scripts allow-same-origin allow-popups"></iframe>
+      <figcaption>This is the <strong>actual Access Manager app</strong>, embedded live on inert
+        sample data matching Ada's story (note its "Demo — sample data" banner). Click around:
+        switch between the by-resource and by-agent views. If it doesn't load here,
+        <a href="https://jeswr.github.io/solid-access-manager/?demo=dashboard" target="_blank"
+           rel="noopener">open it in a new tab &#8599;</a>.</figcaption>
+    </figure>
+    <p>
+      <strong>Direct vs. inherited</strong>, in plain terms: <em>direct</em> means the share was
+      made on that very thing; <em>inherited</em> means it flows down from a folder above it. To
+      change an inherited share you deal with the folder, not the file — the dashboard tells you
+      which is which, so you know where to click.
+    </p>
+    <p>
+      And one reassuring fact: the dashboard isn't a separate copy of the truth that could
+      drift. It <strong>reads the very same rules the server enforces</strong>, live from your
+      pod, and shows them to you in plain language.
+    </p>
 
+    <!-- ============================ 5 ============================ -->
     <h2 id="request-access">Approving a request</h2>
-    <p>Beat&nbsp;3b — the clinic app's request in Ada's inbox; the approval screen shows exactly
-      which files it resolves to before she says yes. <em>Full content coming next.</em>
-      &mdash; Under the hood:
+    <p class="seealso">&rarr; Under the hood:
       <a href="developer.html#approval-pipeline">the approve / deny pipeline</a>.</p>
+    <p class="beat"><span class="beat-label">The story</span>
+      Beat&nbsp;3b — the clinic app wants more than Bex's folder share. Its request lands in
+      Ada's inbox, and she decides.</p>
+    <p>
+      The clinic app asks for Ada's <em>health data</em>, for 30 days, for care coordination.
+      That arrives as <strong>one pending item in the Access Manager's inbox</strong>:
+      <em>"Clinic App requests Read access to your health data for 30 days (purpose: care
+      coordination)."</em>
+    </p>
+    <p>
+      Here's the safety feature that makes this screen trustworthy: before Ada can approve,
+      "your health data" is <strong>resolved into the exact list of files</strong> the grant
+      would open — <code>blood.ttl</code>, <code>panel.ttl</code>, and her
+      <code>notes.ttl</code>. <strong>She approves the list, not the idea.</strong> If the
+      request would have reached something surprising, she sees it <em>before</em> saying yes.
+      And the grant stays pinned to what was on the screen: if "health data" grows next year,
+      this approval still covers only those three files.
+    </p>
+    <figure class="app-embed">
+      <iframe src="https://jeswr.github.io/solid-access-manager/?demo=inbox"
+              title="The real Access Manager inbox, running on sample data"
+              loading="lazy"
+              sandbox="allow-scripts allow-same-origin allow-popups"></iframe>
+      <figcaption>The <strong>actual Access Manager inbox</strong>, embedded live on inert sample
+        data: the clinic app's pending request, already resolved to the concrete files it would
+        open. The Approve / Deny buttons here are demo-inert. If it doesn't load,
+        <a href="https://jeswr.github.io/solid-access-manager/?demo=inbox" target="_blank"
+           rel="noopener">open it in a new tab &#8599;</a>.</figcaption>
+    </figure>
+    <p>
+      <strong>Approve</strong> shares exactly those files with the clinic app and records a
+      receipt. <strong>Deny</strong> shares nothing and records a refusal receipt. The 30-day
+      window is written into the grant and shows on the dashboard as expiring — easy to spot,
+      and easy to remove once its time is up. You can also open the dashboard's
+      <em>data-class</em> view at any point to see what "health data" means on your pod right
+      now, and who currently holds access to it.
+    </p>
+    <p>
+      A small honesty note: if a request arrives garbled or malformed, the inbox shows it as
+      unreadable rather than guessing at what it meant — a broken message can't trick the
+      approval screen, and it can't break your inbox either.
+    </p>
 
+    <!-- ============================ 6 ============================ -->
     <h2 id="one-login-many-apps">One login, many apps</h2>
-    <p>Beat&nbsp;2 — the browser extension: sign in once, and every website must ask before touching
-      your pod; you never hand out a password or token. <em>Full content coming next.</em>
-      &mdash; Under the hood: <a href="developer.html#extension-internals">the extension's third plane</a>.</p>
+    <p class="seealso">&rarr; Under the hood:
+      <a href="developer.html#extension-internals">the extension's third plane</a>.</p>
+    <p class="beat"><span class="beat-label">The story</span>
+      Beat&nbsp;2 — how did the clinic app get to talk to a pod at all? One answer: the browser
+      extension, where you sign in once and every website must ask.</p>
+    <p>
+      Signing into every website separately gets old fast. The <strong>Solid browser
+      extension</strong> flips the model: you sign in <em>once</em>, in the extension itself,
+      and from then on <strong>every website that wants to touch your pod has to ask you
+      first</strong>.
+    </p>
+    <p>
+      The first time <code>clinic.example</code> tries, a small consent prompt appears — and it
+      comes from the extension's own window, not from the page, so a website can't fake it or
+      click it for you. You allow or deny <em>that website</em>. Allowed sites can then read and
+      write what your pod's rules permit; denied (or never-asked) sites get nothing.
+    </p>
+    <figure>
+      <div class="fig-scroll">
+      <svg viewBox="0 0 640 280" role="img" aria-labelledby="figexttitle">
+        <title id="figexttitle">The browser extension's consent prompt: the clinic website asks to use your pod, and the Allow or Deny prompt is drawn by the extension itself, not by the page. Your key stays inside the extension.</title>
+        <rect class="diagram-fill diagram-stroke" x="24" y="24" width="400" height="232" rx="10"/>
+        <rect class="diagram-sunken diagram-stroke" x="40" y="40" width="368" height="28" rx="6"/>
+        <text class="diagram-text-soft" x="52" y="59">clinic.example</text>
+        <rect class="diagram-sunken" x="40" y="88" width="240" height="10" rx="4"/>
+        <rect class="diagram-sunken" x="40" y="106" width="300" height="10" rx="4"/>
+        <rect class="diagram-sunken" x="40" y="124" width="200" height="10" rx="4"/>
+        <text class="diagram-text-soft" x="40" y="240">the clinic app's website</text>
 
+        <rect class="diagram-accent" x="296" y="96" width="320" height="150" rx="10"/>
+        <text class="diagram-text" x="312" y="124">Solid extension</text>
+        <text class="diagram-text-soft" x="312" y="146">clinic.example wants to use your pod.</text>
+        <rect class="diagram-fill diagram-stroke" x="312" y="164" width="84" height="30" rx="8"/>
+        <text class="diagram-text" x="354" y="184" text-anchor="middle">Allow</text>
+        <rect class="diagram-fill diagram-stroke" x="408" y="164" width="84" height="30" rx="8"/>
+        <text class="diagram-text" x="450" y="184" text-anchor="middle">Deny</text>
+        <text class="diagram-text-soft" x="312" y="228">shown by the extension, not the page</text>
+
+        <text class="diagram-text-soft" x="320" y="272" text-anchor="middle">Your key stays inside the extension — a website only ever gets the answers you allowed.</text>
+      </svg>
+      </div>
+      <figcaption>Sign in once; every website must ask. The prompt is the extension's own, so a
+        page can't imitate or auto-click it.</figcaption>
+    </figure>
+    <p>
+      The part that keeps you safe: <strong>you never hand out a password or a token</strong>.
+      Your key stays locked inside the extension. A website only ever receives the answers —
+      the file contents your rules and your consent allow — never the key that produced them.
+    </p>
+    <p>
+      Being straight about what's released: what ships today is exactly this — one sign-in, plus
+      the every-website-must-ask gate. A finer-grained version, where a site can ask for a
+      <em>category</em> like "health data" and you approve a resolved file list right in the
+      browser (just like the inbox above), is built and under review, but not yet released.
+    </p>
+
+    <!-- ============================ 7 ============================ -->
     <h2 id="revoke">Taking access back</h2>
-    <p>Beat&nbsp;4 — revoke a grant in one click and keep the receipt. Revoking removes exactly
+    <p class="seealso">&rarr; Under the hood:
+      <a href="developer.html#receipts-revocation">consent receipts &amp; revocation</a>.</p>
+    <p class="beat"><span class="beat-label">The story</span>
+      Beat&nbsp;4 — weeks later, Ada changes her mind about the clinic app.</p>
+    <p>
+      In the Access Manager's <strong>history</strong> view, every decision left a receipt:
+      <em>"Shared /health/ with Dr. Bex (Read)"</em>, <em>"Approved Clinic App — health data
+      (Read, 30d)"</em> — each with its date and a receipt id. Ada finds the clinic-app grant
+      and clicks <strong>Revoke</strong>. One click; a new receipt — <em>"Revoked Clinic App
+      access"</em> — joins the trail. Nothing is erased: the history keeps the share, the
+      approval, <em>and</em> the revocation, so she can always reconstruct what happened.
+    </p>
+    <p>
+      Now the part worth understanding precisely. Revoking removes exactly
       <em>that</em> grant, and it takes effect on the recipient's very next request — nothing
       lingers on the server. But if you'd <em>also</em> given them the same access another way
       (a separate share, a group, a parent folder, or "anyone on the web"), that still applies
       until you remove it too. The only thing they always keep is any copy their app already
-      downloaded before you revoked. <em>Full content coming next.</em>
-      &mdash; Under the hood:
-      <a href="developer.html#receipts-revocation">consent receipts &amp; revocation</a>.</p>
+      downloaded before you revoked.
+    </p>
+    <figure>
+      <div class="fig-scroll">
+      <svg viewBox="0 0 640 260" role="img" aria-labelledby="figrevoketitle">
+        <title id="figrevoketitle">Several access paths can point at the same file: the revoked grant is closed, but a separate folder share and any public access remain open until each is removed. The file opens if any path is still open.</title>
+        <rect class="diagram-fill diagram-stroke" x="24" y="60" width="150" height="140" rx="10"/>
+        <text class="diagram-text" x="99" y="122" text-anchor="middle">Someone you</text>
+        <text class="diagram-text" x="99" y="142" text-anchor="middle">shared with</text>
+        <rect class="diagram-accent" x="466" y="60" width="150" height="140" rx="10"/>
+        <text class="diagram-text" x="541" y="122" text-anchor="middle">A file in your</text>
+        <text class="diagram-text" x="541" y="142" text-anchor="middle">Health folder</text>
 
+        <text class="diagram-text-soft" x="320" y="73" text-anchor="middle">the grant you revoked — closed</text>
+        <line class="diagram-line" x1="174" y1="85" x2="466" y2="85" stroke-dasharray="5 4" opacity="0.55"/>
+        <text x="320" y="90" text-anchor="middle" style="fill:var(--warn); font: 700 15px ui-sans-serif, system-ui, sans-serif;">&#10005;</text>
+
+        <text class="diagram-text-soft" x="320" y="118" text-anchor="middle">your folder share on Health — still open</text>
+        <line class="diagram-line" x1="174" y1="130" x2="462" y2="130" marker-end="url(#revarr)"/>
+
+        <text class="diagram-text-soft" x="320" y="163" text-anchor="middle">public access — still open if you set it</text>
+        <line class="diagram-line" x1="174" y1="175" x2="462" y2="175" marker-end="url(#revarr)"/>
+
+        <text class="diagram-text-soft" x="320" y="232" text-anchor="middle">The file opens if ANY path is still open — revoking one closes only that one.</text>
+        <text class="diagram-text-soft" x="320" y="250" text-anchor="middle">After revoking, check the by-person view and close the rest.</text>
+        <defs>
+          <marker id="revarr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L6,3 L0,6 Z" fill="var(--text-faint)"/>
+          </marker>
+        </defs>
+      </svg>
+      </div>
+      <figcaption>Revoking closes one path. Other paths you granted separately stay open until
+        you close them too — the dashboard shows you every one.</figcaption>
+    </figure>
+    <p>
+      So the habit to build: <strong>after revoking, glance at the dashboard's by-person
+      view</strong>. If the name or app still appears, another path is still open — a folder
+      share, a separate direct share, or public access — and you can close each one from right
+      there. In Ada's case, revoking the clinic-app grant ends the clinic app's access; Dr.
+      Bex's own folder share is a separate decision she made, and it stays until she removes it.
+    </p>
+
+    <!-- ============================ 8 ============================ -->
     <h2 id="when-things-look-wrong">When things look wrong</h2>
-    <p>"Why can this person still open it?" (inherited access), "Sharing unavailable" (a different
-      permission system), and revocation timing. <em>Full content coming next.</em>
-      &mdash; Under the hood: <a href="developer.html#planes-compose">how the planes compose</a>.</p>
+    <p class="seealso">&rarr; Under the hood:
+      <a href="developer.html#planes-compose">how the planes compose</a>.</p>
+    <p>
+      Almost every access surprise traces back to a handful of causes — and each has a plain
+      explanation and a fix:
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>What you're seeing</th><th>What's going on</th><th>What to do</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>"I revoked, but they can still open it."</td>
+            <td>Another path still grants access — a folder share above it, a separate direct
+              share, or public access. Revoking one grant closes only that grant.</td>
+            <td>Open the by-person view in the <a href="#review-access">dashboard</a>, find
+              them, and close each remaining path.</td>
+          </tr>
+          <tr>
+            <td>"They saw it moments after I revoked."</td>
+            <td>A request already in flight when you revoked completes; the change bites on
+              their very <em>next</em> request. And copies their app downloaded earlier live on
+              their device — revoking can't reach those.</td>
+            <td>Nothing is broken: from their next request onward, nothing new can be fetched.
+              Already-downloaded copies can't be recalled.</td>
+          </tr>
+          <tr>
+            <td>"They can open a file I never shared."</td>
+            <td>Inherited access: a folder above the file carries a share, and
+              <a href="#share-a-folder">folder shares cover everything inside</a>.</td>
+            <td>The file's dashboard row says <em>inherited</em> and from where — adjust the
+              folder, not the file.</td>
+          </tr>
+          <tr>
+            <td>"I shared with a group and nobody can get in."</td>
+            <td>On this suite's own pod server, group shares aren't enforced yet — the rule gets
+              written, but the server never matches it, so it quietly does nothing.</td>
+            <td>Share with each person's WebID directly for now.</td>
+          </tr>
+          <tr>
+            <td>"Sharing unavailable."</td>
+            <td>Pods speak one of two permission languages. The sharing panel writes the one
+              this suite's server speaks; if your pod uses the other, the panel says so instead
+              of writing rules that would do nothing.</td>
+            <td>Manage access with a tool built for that pod's permission system.</td>
+          </tr>
+          <tr>
+            <td>"Something is <em>Public</em> and I don't know why."</td>
+            <td>Public means anyone on the web, signed in or not. It's usually a profile-card
+              default or a long-forgotten experiment.</td>
+            <td>That loud flag on the dashboard exists precisely for this — if it shouldn't be
+              public, remove it there.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      And the one rule that explains all of it: <strong>the server is the only thing that ever
+      decides</strong>. Pod Manager, the Access Manager, and the extension are different ways of
+      writing and reading the <em>same</em> rules — so when tools seem to disagree, the
+      dashboard's by-person view is the ground truth of what rules exist, and the server's
+      answer on the next request is the ground truth of what they do.
+    </p>
   </main>
 
   <footer class="site">

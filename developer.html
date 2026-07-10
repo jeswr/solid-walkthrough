@@ -30,7 +30,7 @@
     <p class="note">
       <strong>How the citations work.</strong> Every technical claim links to a specific line
       in the suite's source, frozen at a commit (a 40-character SHA), and each claim was
-      re-read against that commit before being written down — the goal is a document that
+      re-read against that commit before being set down — the goal is a document that
       cannot quietly drift from the code. The exact commit pinned per repository is listed at
       the <a href="#sources">end</a>. Where a capability isn't built yet, it is
       <span style="color:var(--warn)">flagged</span> rather than narrated as real.
@@ -355,6 +355,19 @@
       "Access request" here is a <em>consumption convention</em> over a generic ODRL policy, read
       leniently, not a distinct parsed shape.
     </p>
+
+    <figure class="app-embed">
+      <iframe src="https://jeswr.github.io/solid-access-manager/?demo=inbox"
+              title="The real Access Manager inbox, running on sample data"
+              loading="lazy"
+              sandbox="allow-scripts allow-same-origin allow-popups"></iframe>
+      <figcaption>The <strong>actual Access Manager app</strong> (its Inbox view), embedded live
+        on inert sample data via the injected-mock-controller seam — the clinic-app request,
+        already resolved to its concrete target list before approval, exactly the
+        resolve-once/pin semantics the pipeline below implements. Approve / Deny are demo-inert.
+        <a href="https://jeswr.github.io/solid-access-manager/?demo=inbox" target="_blank"
+           rel="noopener">Open in a new tab &#8599;</a>.</figcaption>
+    </figure>
 
     <h3 id="approval-pipeline">The approve / deny pipeline (the security core)</h3>
     <p>
