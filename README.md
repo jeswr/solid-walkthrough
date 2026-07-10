@@ -44,9 +44,10 @@ npm run gate     # node scripts/check-links.mjs
 
 The gate (stdlib-only Node, no dependencies) verifies that (1) every internal anchor — same-page
 `#slug` and cross-page `page.html#slug` — resolves to an `id` that exists in the target file and
-every linked local page exists, and (2) every GitHub `/blob/` citation is a SHA-pinned permalink,
-not a branch reference. It does **not** hit the network; live 200-checking the permalinks belongs to
-the accuracy-verify follow-up.
+every linked local page exists; (2) every GitHub `/blob/` citation is a SHA-pinned permalink, not a
+branch reference; and (3) the scenario-spine block is **byte-identical** across every page that
+embeds it, so the two versions cannot silently drift apart. It does **not** hit the network; live
+200-checking the permalinks belongs to the accuracy-verify follow-up.
 
 ## Status / follow-ups
 

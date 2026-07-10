@@ -36,7 +36,7 @@
       <span style="color:var(--warn)">flagged</span> rather than narrated as real.
     </p>
 
-    <!-- ======== SCENARIO SPINE (duplicated verbatim from the landing page) ======== -->
+    <!-- ======== SCENARIO SPINE — byte-identical across index / developer / enduser (enforced by scripts/check-links.mjs) ======== -->
     <section class="scenario" aria-label="The worked scenario">
       <p class="eyebrow">The story we follow</p>
       <h2>Ada, Dr. Bex, and a health folder</h2>
@@ -54,6 +54,11 @@
         <li>Weeks later she changes her mind and <strong>revokes</strong> the access — the receipt
           trail records that too.</li>
       </ol>
+      <p>
+        Every section in both versions is a beat of this story. In the for-everyone version you
+        see Ada's screen; in the under-the-hood version you see the access rules, the safety
+        checks, and the server decision underneath the very same click.
+      </p>
     </section>
     <!-- ======== /SCENARIO SPINE ======== -->
 
@@ -439,11 +444,20 @@
       Then the grant record and its receipt are CAS-flipped to withdrawn
       (<a class="cite" href="https://github.com/jeswr/solid-access-manager/blob/076bfd54ac30e3e242505cc11c38b76b3fa0f5b9/src/lib/history.ts#L230"><code>revokeGrant</code>, history.ts#L230</a>).
     </p>
-    <p class="flag">
-      <strong>Revocation is eventually-consistent.</strong> Retracting the WAC policy does not
-      invalidate access tokens the recipient <em>already holds</em> until they expire (short-lived,
-      but non-zero). The app retracts policy and records; it does not claim instant revocation
-      (<a class="cite" href="https://github.com/jeswr/full-solid-ecosystem/blob/69f39be13ca19d51dbf3c4de12012624055c8a1c/docs/design/access-management-proposal.md">proposal &sect;6.1</a>).
+    <p class="note">
+      <strong>Revocation of server access is immediate.</strong> A Solid access token proves the
+      caller's <em>identity</em> (their WebID) — it is <em>not</em> a capability that carries the
+      grant. PSS re-evaluates WAC against the live <code>.acl</code> on <strong>every</strong>
+      request (D3), so the instant the ACL entry is retracted, the recipient's <strong>next request
+      is denied with 403</strong>; there is no "valid until the token expires" window on the server.
+      The one genuine residual is data the recipient's app <em>already downloaded</em> to its own
+      storage before the revoke — you cannot un-fetch a copy it already holds, but that is
+      client-side data retention, not lingering server access. The proposal's "eventually-consistent"
+      language
+      (<a class="cite" href="https://github.com/jeswr/full-solid-ecosystem/blob/69f39be13ca19d51dbf3c4de12012624055c8a1c/docs/design/access-management-proposal.md">&sect;6.1</a>)
+      describes a <em>future</em> architecture where the token itself carries the grant's locations
+      (a RAR / UMA-style capability token, checked against a status list) — which PSS does not issue
+      today.
     </p>
 
     <!-- ============================ D5 ============================ -->
@@ -564,13 +578,13 @@
             <td>Access Manager</td>
             <td>Authors <code>.acl</code> across the pod; request inbox, receipts.</td>
             <td>No — writes policy.</td>
-            <td>ACL edit + receipt flip; token-lifetime residual.</td>
+            <td>ACL edit + receipt flip; effective on the recipient's next request.</td>
           </tr>
           <tr>
             <td>PSS server (WAC)</td>
             <td>Reads the effective <code>.acl</code> and decides every request.</td>
             <td><strong>Yes — the only enforcement.</strong></td>
-            <td>Instant for new tokens; existing tokens live to expiry.</td>
+            <td>Immediate — WAC is re-evaluated per request; only already-downloaded data persists client-side.</td>
           </tr>
           <tr>
             <td>Browser extension (SW)</td>

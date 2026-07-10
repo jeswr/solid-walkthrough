@@ -92,6 +92,30 @@ for (const [file, hrefs] of hrefsByFile) {
   }
 }
 
+// ---- 3. SCENARIO SPINE IS BYTE-IDENTICAL ----
+// The two versions must tell the SAME story. Every page that embeds the scenario spine
+// (the `<section class="scenario">…</section>` block) must carry it byte-for-byte identically,
+// so a wording tweak on one page can never silently drift the two versions apart.
+const SPINE_RE = /<section class="scenario"[\s\S]*?<\/section>/;
+const spines = [];
+for (const file of htmlFiles) {
+  const m = readFileSync(join(root, file), "utf8").match(SPINE_RE);
+  if (m) spines.push({ file, block: m[0] });
+}
+let spineChecked = 0;
+if (spines.length > 1) {
+  const [{ file: refFile, block: refBlock }] = spines;
+  for (const { file, block } of spines.slice(1)) {
+    spineChecked++;
+    if (block !== refBlock) {
+      errors.push(
+        `scenario spine in ${file} is NOT byte-identical to ${refFile} — ` +
+        `the two versions must embed the same block verbatim.`,
+      );
+    }
+  }
+}
+
 if (errors.length > 0) {
   console.error(`check-links: ${errors.length} problem(s) found:\n`);
   for (const e of errors) console.error("  - " + e);
@@ -100,5 +124,6 @@ if (errors.length > 0) {
 
 console.log(
   `check-links: OK — ${htmlFiles.length} pages, ${internalChecked} internal anchors resolved, ` +
-  `${citationChecked} GitHub citations verified SHA-pinned.`,
+  `${citationChecked} GitHub citations verified SHA-pinned, ` +
+  `scenario spine identical across ${spines.length} pages.`,
 );

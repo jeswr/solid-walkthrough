@@ -33,7 +33,7 @@
       in what Pod Manager, the Access Manager, and the browser extension actually do today.
     </p>
 
-    <!-- ======== SCENARIO SPINE (duplicated verbatim from the landing page) ======== -->
+    <!-- ======== SCENARIO SPINE — byte-identical across index / developer / enduser (enforced by scripts/check-links.mjs) ======== -->
     <section class="scenario" aria-label="The worked scenario">
       <p class="eyebrow">The story we follow</p>
       <h2>Ada, Dr. Bex, and a health folder</h2>
@@ -42,13 +42,20 @@
         results, notes, a symptom diary.
       </p>
       <ol>
-        <li>She shares that folder with her doctor, <span class="who">Dr. Bex</span>.</li>
-        <li>Bex's <strong>clinic app</strong> asks for more — her whole <em>health data</em>, for
-          30 days, for a stated purpose.</li>
-        <li>Ada reviews the request, sees exactly which files it would touch, and approves only
-          that — with a receipt.</li>
-        <li>Later she revokes it; the receipt trail records that too.</li>
+        <li>She wants her doctor, <span class="who">Dr. Bex</span>, to read that folder, so she
+          <strong>shares</strong> it with him.</li>
+        <li>Bex's <strong>clinic app</strong> then asks for more — it wants to read Ada's whole
+          <em>health data</em> for 30 days, for a specific purpose.</li>
+        <li>Ada <strong>reviews the request</strong> and sees exactly which files it would touch;
+          she <strong>approves only what it resolves to</strong>, and gets a receipt.</li>
+        <li>Weeks later she changes her mind and <strong>revokes</strong> the access — the receipt
+          trail records that too.</li>
       </ol>
+      <p>
+        Every section in both versions is a beat of this story. In the for-everyone version you
+        see Ada's screen; in the under-the-hood version you see the access rules, the safety
+        checks, and the server decision underneath the very same click.
+      </p>
     </section>
     <!-- ======== /SCENARIO SPINE ======== -->
 
@@ -84,8 +91,9 @@
       &mdash; Under the hood: <a href="developer.html#extension-internals">the extension's third plane</a>.</p>
 
     <h2 id="revoke">Taking access back</h2>
-    <p>Beat&nbsp;4 — revoke a grant in one click and keep the receipt; a note on why an app might
-      keep working for a few more minutes. <em>Full content coming next.</em>
+    <p>Beat&nbsp;4 — revoke a grant in one click and keep the receipt. Access is cut off on the
+      recipient's very next request; nothing lingers on the server. The only thing they keep is any
+      copy their app already downloaded before you revoked. <em>Full content coming next.</em>
       &mdash; Under the hood:
       <a href="developer.html#receipts-revocation">consent receipts &amp; revocation</a>.</p>
 
