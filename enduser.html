@@ -78,7 +78,7 @@
     </p>
     <figure>
       <div class="fig-scroll">
-      <svg viewBox="0 0 640 300" role="img" aria-labelledby="figpodtitle">
+      <svg viewBox="0 0 640 318" role="img" aria-labelledby="figpodtitle">
         <title id="figpodtitle">Your pod is a space you own; your WebID is a web link that works as your ID card; the pod's server checks every visitor against your rules.</title>
         <text class="diagram-text-soft" x="24" y="28">ADA'S POD — A SPACE SHE OWNS</text>
         <rect class="diagram-fill diagram-stroke" x="24" y="40" width="280" height="220" rx="10"/>
@@ -101,10 +101,10 @@
 
         <rect class="diagram-fill diagram-stroke" x="372" y="180" width="244" height="80" rx="10"/>
         <text class="diagram-text" x="388" y="206">Visitors</text>
-        <text class="diagram-text-soft" x="388" y="226">Dr. Bex · the clinic app · any site</text>
+        <text class="diagram-text-soft" x="388" y="226">Dr. Bex · clinic app · any site</text>
         <line class="diagram-line" x1="368" y1="220" x2="312" y2="220" marker-end="url(#podarr)"/>
 
-        <text class="diagram-text-soft" x="320" y="290" text-anchor="middle">Every request is checked by the pod's server against Ada's rules — every time, not just the first.</text>
+        <text class="diagram-text-soft" x="320" y="290" text-anchor="middle"><tspan x="320">Every request is checked by the pod's server against Ada's rules —</tspan><tspan x="320" dy="16">every time, not just the first.</tspan></text>
         <defs>
           <marker id="podarr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
             <path d="M0,0 L6,3 L0,6 Z" fill="var(--text-faint)"/>
@@ -261,20 +261,28 @@
     </p>
     <ul>
       <li><strong>Health folder</strong> &rarr; Dr. Bex can <em>Read</em> — a direct share.</li>
+      <li><strong>blood.ttl</strong> (a test result inside Health) &rarr; <strong>Dr. Bex</strong>
+        can <em>Read</em> — marked <em>inherited</em>, because it flows down from his
+        folder-level share, not from a rule on the file itself. Inheritance follows the
+        <em>person</em>: what flows down is Bex's own access, never anyone else's.</li>
       <li><strong>Profile card</strong> &rarr; <em>Public</em> can Read — anyone on the web,
         flagged loudly, because that's the one you most want to notice.</li>
-      <li><strong>blood.ttl</strong> (a test result inside Health) &rarr; the Clinic App can
-        <em>Read</em> — marked <em>inherited</em>, because it comes from the folder-level grant,
-        not from a rule on the file itself.</li>
-      <li>Flipping to <strong>by person</strong>: Dr. Bex &rarr; Read on the Health folder; the
-        Clinic App &rarr; Read on her <em>health data</em>, time-boxed to 30 days with its
-        purpose (care coordination) shown; Public &rarr; Read on the profile card only.</li>
+      <li>Flipping to <strong>by person</strong>: Dr. Bex &rarr; Read on the Health folder and,
+        through it, everything inside; Public &rarr; Read on the profile card only. And the
+        <strong>Clinic App</strong>? <em>No access at all right now.</em> It appears only as a
+        <strong>pending request</strong> sitting in the inbox — it had access once, Ada revoked
+        it (that receipt is in the history), and now it is asking again. Deciding that request
+        is the next section.</li>
     </ul>
     <figure class="app-embed">
+      <!-- First-party SAME-ORIGIN embed of our own Access Manager (jeswr.github.io/solid-access-manager
+           inside jeswr.github.io/solid-walkthrough). On a same-origin embed, sandbox with
+           allow-scripts + allow-same-origin provides no isolation, so no sandbox attribute is
+           used and no isolation is claimed. -->
       <iframe src="https://jeswr.github.io/solid-access-manager/?demo=dashboard"
               title="The real Access Manager dashboard, running on sample data"
               loading="lazy"
-              sandbox="allow-scripts allow-same-origin allow-popups"></iframe>
+              referrerpolicy="no-referrer"></iframe>
       <figcaption>This is the <strong>actual Access Manager app</strong>, embedded live on inert
         sample data matching Ada's story (note its "Demo — sample data" banner). Click around:
         switch between the by-resource and by-agent views. If it doesn't load here,
@@ -283,7 +291,8 @@
     </figure>
     <p>
       <strong>Direct vs. inherited</strong>, in plain terms: <em>direct</em> means the share was
-      made on that very thing; <em>inherited</em> means it flows down from a folder above it. To
+      made on that very thing; <em>inherited</em> means it flows down from a folder above it —
+      to the same person the folder was shared with, never to anyone new. To
       change an inherited share you deal with the folder, not the file — the dashboard tells you
       which is which, so you know where to click.
     </p>
@@ -316,10 +325,14 @@
       this approval still covers only those three files.
     </p>
     <figure class="app-embed">
+      <!-- First-party SAME-ORIGIN embed of our own Access Manager (jeswr.github.io/solid-access-manager
+           inside jeswr.github.io/solid-walkthrough). On a same-origin embed, sandbox with
+           allow-scripts + allow-same-origin provides no isolation, so no sandbox attribute is
+           used and no isolation is claimed. -->
       <iframe src="https://jeswr.github.io/solid-access-manager/?demo=inbox"
               title="The real Access Manager inbox, running on sample data"
               loading="lazy"
-              sandbox="allow-scripts allow-same-origin allow-popups"></iframe>
+              referrerpolicy="no-referrer"></iframe>
       <figcaption>The <strong>actual Access Manager inbox</strong>, embedded live on inert sample
         data: the clinic app's pending request, already resolved to the concrete files it would
         open. The Approve / Deny buttons here are demo-inert. If it doesn't load,
@@ -328,9 +341,13 @@
     </figure>
     <p>
       <strong>Approve</strong> shares exactly those files with the clinic app and records a
-      receipt. <strong>Deny</strong> shares nothing and records a refusal receipt. The 30-day
-      window is written into the grant and shows on the dashboard as expiring — easy to spot,
-      and easy to remove once its time is up. You can also open the dashboard's
+      receipt. <strong>Deny</strong> shares nothing and records a refusal receipt. One thing
+      worth being clear-eyed about: the <strong>30 days is the requested term</strong>. It is
+      recorded on the grant and its consent receipt, and the dashboard shows the date so the
+      grant is easy to spot and easy to remove — but the pod's server does not automatically
+      forget the share when that date passes. The access lasts <strong>until it is
+      revoked</strong>: by Ada herself, or by a tool like the Access Manager that can remind
+      her — or revoke on her behalf — once the term is up. You can also open the dashboard's
       <em>data-class</em> view at any point to see what "health data" means on your pod right
       now, and who currently holds access to it.
     </p>
@@ -361,7 +378,7 @@
     </p>
     <figure>
       <div class="fig-scroll">
-      <svg viewBox="0 0 640 280" role="img" aria-labelledby="figexttitle">
+      <svg viewBox="0 0 640 300" role="img" aria-labelledby="figexttitle">
         <title id="figexttitle">The browser extension's consent prompt: the clinic website asks to use your pod, and the Allow or Deny prompt is drawn by the extension itself, not by the page. Your key stays inside the extension.</title>
         <rect class="diagram-fill diagram-stroke" x="24" y="24" width="400" height="232" rx="10"/>
         <rect class="diagram-sunken diagram-stroke" x="40" y="40" width="368" height="28" rx="6"/>
@@ -380,7 +397,7 @@
         <text class="diagram-text" x="450" y="184" text-anchor="middle">Deny</text>
         <text class="diagram-text-soft" x="312" y="228">shown by the extension, not the page</text>
 
-        <text class="diagram-text-soft" x="320" y="272" text-anchor="middle">Your key stays inside the extension — a website only ever gets the answers you allowed.</text>
+        <text class="diagram-text-soft" x="320" y="272" text-anchor="middle"><tspan x="320">Your key stays inside the extension —</tspan><tspan x="320" dy="16">a website only ever gets the answers you allowed.</tspan></text>
       </svg>
       </div>
       <figcaption>Sign in once; every website must ask. The prompt is the extension's own, so a
