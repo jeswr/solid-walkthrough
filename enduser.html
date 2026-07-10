@@ -91,9 +91,12 @@
       &mdash; Under the hood: <a href="developer.html#extension-internals">the extension's third plane</a>.</p>
 
     <h2 id="revoke">Taking access back</h2>
-    <p>Beat&nbsp;4 — revoke a grant in one click and keep the receipt. Access is cut off on the
-      recipient's very next request; nothing lingers on the server. The only thing they keep is any
-      copy their app already downloaded before you revoked. <em>Full content coming next.</em>
+    <p>Beat&nbsp;4 — revoke a grant in one click and keep the receipt. Revoking removes exactly
+      <em>that</em> grant, and it takes effect on the recipient's very next request — nothing
+      lingers on the server. But if you'd <em>also</em> given them the same access another way
+      (a separate share, a group, a parent folder, or "anyone on the web"), that still applies
+      until you remove it too. The only thing they always keep is any copy their app already
+      downloaded before you revoked. <em>Full content coming next.</em>
       &mdash; Under the hood:
       <a href="developer.html#receipts-revocation">consent receipts &amp; revocation</a>.</p>
 

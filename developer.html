@@ -445,15 +445,33 @@
       (<a class="cite" href="https://github.com/jeswr/solid-access-manager/blob/076bfd54ac30e3e242505cc11c38b76b3fa0f5b9/src/lib/history.ts#L230"><code>revokeGrant</code>, history.ts#L230</a>).
     </p>
     <p class="note">
-      <strong>Revocation of server access is immediate.</strong> A Solid access token proves the
-      caller's <em>identity</em> (their WebID) — it is <em>not</em> a capability that carries the
+      <strong>What revocation does — and doesn't — do.</strong> A Solid access token proves the
+      caller's <em>identity</em> (their WebID); it is <em>not</em> a capability that carries the
       grant. PSS re-evaluates WAC against the live <code>.acl</code> on <strong>every</strong>
-      request (D3), so the instant the ACL entry is retracted, the recipient's <strong>next request
-      is denied with 403</strong>; there is no "valid until the token expires" window on the server.
-      The one genuine residual is data the recipient's app <em>already downloaded</em> to its own
-      storage before the revoke — you cannot un-fetch a copy it already holds, but that is
-      client-side data retention, not lingering server access. The proposal's "eventually-consistent"
-      language
+      request (D3), so there is no "valid until the token expires" window — but the decision is made
+      over the <strong>whole current ACL</strong>, not just the entry that was removed. Two
+      consequences follow:
+    </p>
+    <ul>
+      <li><strong>It's immediate, on the next decision.</strong> A request already in flight when
+        the ACL changes completes; "immediate" means the recipient's <em>next</em> authorization
+        decision. There is no server-side propagation lag.</li>
+      <li><strong>It only removes this grant's own path.</strong> <code>revokeGrant</code> is
+        <em>exact-shape</em> retraction: it deletes only agent-scoped <code>acl:accessTo</code>
+        entries in the target's own ACL whose mode set equals the grant's, and never touches
+        ancestor <code>acl:default</code> rules, public/authenticated class entries, or manual
+        shares with a different mode set
+        (<a class="cite" href="https://github.com/jeswr/solid-access-manager/blob/076bfd54ac30e3e242505cc11c38b76b3fa0f5b9/src/lib/history.ts#L189"><code>retractGrantFromTarget</code>, history.ts#L189</a>;
+        <a class="cite" href="https://github.com/jeswr/solid-access-manager/blob/076bfd54ac30e3e242505cc11c38b76b3fa0f5b9/docs/DECISIONS.md">DECISIONS D15</a>).
+        So Dr. Bex loses access <strong>only if this grant was his sole path</strong> — if a
+        separate manual share, an ancestor's <code>acl:default</code>, a granted group, or
+        public/authenticated access still grants it, the whole-ACL evaluation still says yes and
+        access continues until those are removed too.</li>
+    </ul>
+    <p>
+      The one residual beyond the ACL is data the recipient's app <em>already downloaded</em> before
+      the revoke — you cannot un-fetch a copy it already holds, but that is client-side data
+      retention, not lingering server access. The proposal's "eventually-consistent" language
       (<a class="cite" href="https://github.com/jeswr/full-solid-ecosystem/blob/69f39be13ca19d51dbf3c4de12012624055c8a1c/docs/design/access-management-proposal.md">&sect;6.1</a>)
       describes a <em>future</em> architecture where the token itself carries the grant's locations
       (a RAR / UMA-style capability token, checked against a status list) — which PSS does not issue
@@ -578,13 +596,13 @@
             <td>Access Manager</td>
             <td>Authors <code>.acl</code> across the pod; request inbox, receipts.</td>
             <td>No — writes policy.</td>
-            <td>ACL edit + receipt flip; effective on the recipient's next request.</td>
+            <td>Exact-shape retraction (only this grant's own entries) + receipt flip; access ends only if no other authorization still grants it.</td>
           </tr>
           <tr>
             <td>PSS server (WAC)</td>
             <td>Reads the effective <code>.acl</code> and decides every request.</td>
             <td><strong>Yes — the only enforcement.</strong></td>
-            <td>Immediate — WAC is re-evaluated per request; only already-downloaded data persists client-side.</td>
+            <td>Re-evaluates the whole current ACL per request — immediate on the next decision (in-flight requests complete); only already-downloaded data persists client-side.</td>
           </tr>
           <tr>
             <td>Browser extension (SW)</td>

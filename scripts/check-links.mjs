@@ -92,21 +92,37 @@ for (const [file, hrefs] of hrefsByFile) {
   }
 }
 
-// ---- 3. SCENARIO SPINE IS BYTE-IDENTICAL ----
-// The two versions must tell the SAME story. Every page that embeds the scenario spine
-// (the `<section class="scenario">…</section>` block) must carry it byte-for-byte identically,
-// so a wording tweak on one page can never silently drift the two versions apart.
-const SPINE_RE = /<section class="scenario"[\s\S]*?<\/section>/;
+// ---- 3. SCENARIO SPINE: PRESENT EXACTLY ONCE + BYTE-IDENTICAL ----
+// The two versions must tell the SAME story. A page "embeds the spine" if it either declares it
+// with the `SCENARIO SPINE` marker comment OR contains a `<section class="scenario">`. Every such
+// page MUST carry EXACTLY ONE well-formed spine section, and all spine sections must be
+// byte-for-byte identical. Requiring presence-once (not just comparing whatever matched) is what
+// makes a DROPPED, DUPLICATED, or RECLASSIFIED spine fail instead of silently passing — a page that
+// declares the spine but no longer has a `<section class="scenario">` (e.g. the class was changed)
+// yields zero sections and is a hard error.
+const SPINE_MARKER = /SCENARIO SPINE/;
+const SPINE_SECTION_G = /<section class="scenario"[\s\S]*?<\/section>/g;
 const spines = [];
 for (const file of htmlFiles) {
-  const m = readFileSync(join(root, file), "utf8").match(SPINE_RE);
-  if (m) spines.push({ file, block: m[0] });
+  const html = readFileSync(join(root, file), "utf8");
+  const declares = SPINE_MARKER.test(html);
+  const sections = html.match(SPINE_SECTION_G) ?? [];
+  if (!declares && sections.length === 0) continue; // this page genuinely does not embed the spine
+  if (sections.length !== 1) {
+    errors.push(
+      `${file}: expected exactly one scenario-spine <section class="scenario"> block, found ` +
+      `${sections.length} (a missing, duplicated, or reclassified spine).`,
+    );
+    continue;
+  }
+  if (!declares) {
+    errors.push(`${file}: scenario section present but its "SCENARIO SPINE" marker comment is missing.`);
+  }
+  spines.push({ file, block: sections[0] });
 }
-let spineChecked = 0;
-if (spines.length > 1) {
+if (spines.length > 0) {
   const [{ file: refFile, block: refBlock }] = spines;
   for (const { file, block } of spines.slice(1)) {
-    spineChecked++;
     if (block !== refBlock) {
       errors.push(
         `scenario spine in ${file} is NOT byte-identical to ${refFile} — ` +
