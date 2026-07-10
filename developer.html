@@ -1,0 +1,640 @@
+<!-- AUTHORED-BY Claude Fable 5 -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Under the hood — how Solid access management is really built</title>
+  <meta name="description" content="A developer's guide to the @jeswr Solid suite: DPoP auth, WAC enforcement, and exactly how the access-management tooling is implemented — every claim pinned to source.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="topbar">
+    <span class="brand">Solid Walkthrough</span>
+    <nav>
+      <a href="index.html">Overview</a>
+      <a href="enduser.html">For everyone</a>
+      <a href="developer.html">Under the hood</a>
+    </nav>
+  </div>
+
+  <main class="page page--wide">
+    <p class="eyebrow">Under the hood</p>
+    <h1>How Solid access management is really built</h1>
+    <p class="lede">
+      The same story as the <a href="enduser.html">for-everyone version</a> — Ada shares a
+      folder, a clinic app asks for more, she approves exactly what it resolves to, then
+      revokes — but here we open the lid. Each section is pinned to real files in this suite.
+    </p>
+
+    <p class="note">
+      <strong>How the citations work.</strong> Every technical claim links to a specific line
+      in the suite's source, frozen at a commit (a 40-character SHA), and each claim was
+      re-read against that commit before being written down — the goal is a document that
+      cannot quietly drift from the code. The exact commit pinned per repository is listed at
+      the <a href="#sources">end</a>. Where a capability isn't built yet, it is
+      <span style="color:var(--warn)">flagged</span> rather than narrated as real.
+    </p>
+
+    <!-- ======== SCENARIO SPINE (duplicated verbatim from the landing page) ======== -->
+    <section class="scenario" aria-label="The worked scenario">
+      <p class="eyebrow">The story we follow</p>
+      <h2>Ada, Dr. Bex, and a health folder</h2>
+      <p>
+        <span class="who">Ada</span> keeps a <strong>Health</strong> folder in her pod — test
+        results, notes, a symptom diary.
+      </p>
+      <ol>
+        <li>She wants her doctor, <span class="who">Dr. Bex</span>, to read that folder, so she
+          <strong>shares</strong> it with him.</li>
+        <li>Bex's <strong>clinic app</strong> then asks for more — it wants to read Ada's whole
+          <em>health data</em> for 30 days, for a specific purpose.</li>
+        <li>Ada <strong>reviews the request</strong> and sees exactly which files it would touch;
+          she <strong>approves only what it resolves to</strong>, and gets a receipt.</li>
+        <li>Weeks later she changes her mind and <strong>revokes</strong> the access — the receipt
+          trail records that too.</li>
+      </ol>
+    </section>
+    <!-- ======== /SCENARIO SPINE ======== -->
+
+    <nav class="toc" aria-label="Contents">
+      <strong>Contents</strong>
+      <ol>
+        <li><a href="#sign-in-internals">D1 &mdash; Identity &amp; login (client side)</a></li>
+        <li><a href="#server-auth-internals">D2 &mdash; What the server checks (DPoP)</a></li>
+        <li><a href="#wac-internals">D3 &mdash; How access is enforced (WAC)</a></li>
+        <li><a href="#access-management-internals">D4 &mdash; How the access-management tooling is implemented</a></li>
+        <li><a href="#extension-internals">D5 &mdash; The browser extension's third plane</a></li>
+        <li><a href="#planes-compose">D6 &mdash; How the planes compose</a></li>
+        <li><a href="#sources">Sources &amp; pinned commits</a></li>
+      </ol>
+    </nav>
+
+    <!-- ============================ D1 ============================ -->
+    <h2 id="sign-in-internals">D1 &mdash; Identity &amp; login (client side)</h2>
+    <p class="seealso">&larr; What the user sees: <a href="enduser.html#sign-in">Signing in</a></p>
+    <p class="beat"><span class="beat-label">Scenario</span>
+      Before Ada can do anything, her app has to prove <em>who she is</em> to the pod — without
+      the app ever handling a password.</p>
+
+    <p>
+      A Solid identity is a <strong>WebID</strong>: an HTTPS URL that dereferences to an RDF
+      profile document. The login layer fetches that profile and reads its
+      <code>solid:oidcIssuer</code> triple to discover which identity provider to talk to; a
+      profile without that triple simply can't be used for Solid login
+      (<a class="cite" href="https://github.com/jeswr/solid-elements/blob/f4f7a40c9cdc6854f0b45254f9632294f8810505/src/auth/errors.ts#L24">solid-elements/src/auth/errors.ts#L24</a>).
+    </p>
+    <p>
+      The interactive flow is standard <strong>OAuth authorization-code + PKCE</strong> layered
+      with <strong>DPoP</strong> (proof-of-possession), built on <code>oauth4webapi</code> +
+      <code>dpop</code>, and requesting the <code>offline_access</code> scope so a refresh token
+      comes back
+      (<a class="cite" href="https://github.com/jeswr/solid-elements/blob/f4f7a40c9cdc6854f0b45254f9632294f8810505/src/auth/index.ts#L46">solid-elements/src/auth/index.ts#L46</a>).
+      On success the controller persists the DPoP-bound refresh token together with a
+      <strong>non-extractable ES256 key</strong> into an issuer-keyed IndexedDB store
+      (<a class="cite" href="https://github.com/jeswr/solid-elements/blob/f4f7a40c9cdc6854f0b45254f9632294f8810505/src/auth/index.ts#L39">index.ts#L39</a>).
+      That store is the whole basis of <strong>silent restore</strong>: on the next visit the app
+      redeems the persisted refresh token at the token endpoint with a plain <code>fetch</code> —
+      no popup, no iframe — via the shared, audited
+      <a class="cite" href="https://github.com/jeswr/solid-session-restore/blob/0be31ede651446b9155ae823db73ddc03238a292/README.md">@jeswr/solid-session-restore</a>
+      core.
+    </p>
+    <p>
+      A load-bearing detail for later: the authenticated <code>fetch</code> is bound to an
+      explicit <strong>allowed-origins set</strong> — the DPoP token is only ever attached to the
+      WebID / issuer / configured-pod origins, and never allowed to ride over cleartext
+      <code>http:</code>
+      (<a class="cite" href="https://github.com/jeswr/solid-elements/blob/f4f7a40c9cdc6854f0b45254f9632294f8810505/src/auth/origin.ts#L102">solid-elements/src/auth/origin.ts#L102</a>).
+      Both the Access Manager and the browser extension reuse exactly this boundary. In the
+      apps, login is mounted as <code>&lt;jeswr-login-panel&gt;</code>
+      (<a class="cite" href="https://github.com/jeswr/solid-access-manager/blob/076bfd54ac30e3e242505cc11c38b76b3fa0f5b9/src/ui/App.tsx#L40">solid-access-manager/src/ui/App.tsx#L40</a>).
+    </p>
+
+    <!-- ============================ D2 ============================ -->
+    <h2 id="server-auth-internals">D2 &mdash; What the server checks (DPoP)</h2>
+    <p class="seealso">&larr; What the user sees: <a href="enduser.html#sign-in">Signing in</a> (this is the pod's side of it)</p>
+    <p class="beat"><span class="beat-label">Scenario</span>
+      Every time Bex opens one of Ada's files, his app sends a token. The pod server must decide
+      the token is genuine, bound to his app's key, and not replayed — <em>before</em> it even
+      considers the access rules.</p>
+
+    <p>
+      This suite includes a from-scratch Solid server, <code>prod-solid-server</code> (PSS).
+      Authentication runs <strong>inline in the LDP request path</strong>: the route handler
+      calls the verifier before touching storage
+      (<a class="cite" href="https://github.com/jeswr/prod-solid-server/blob/a717ee6c72428f4f2bfac42e9fcc0f95a6e748b0/src/http/ldp.ts#L226">prod-solid-server/src/http/ldp.ts#L226</a>).
+    </p>
+    <p>
+      The verifier's <code>authenticate()</code>
+      (<a class="cite" href="https://github.com/jeswr/prod-solid-server/blob/a717ee6c72428f4f2bfac42e9fcc0f95a6e748b0/src/auth/verifier.ts#L365">src/auth/verifier.ts#L365</a>)
+      leans on <code>oauth4webapi</code>'s <code>validateJwtAccessToken</code> to orchestrate the
+      full token + proof check
+      (<a class="cite" href="https://github.com/jeswr/prod-solid-server/blob/a717ee6c72428f4f2bfac42e9fcc0f95a6e748b0/src/auth/verifier.ts#L522">verifier.ts#L522</a>):
+    </p>
+    <ul>
+      <li>The <strong>access token</strong> (RFC 9068 <code>at+jwt</code>): asymmetric signature
+        only, the RFC-9068 required claims, a <strong>trusted-issuer allow-list checked before
+        discovery</strong>
+        (<a class="cite" href="https://github.com/jeswr/prod-solid-server/blob/a717ee6c72428f4f2bfac42e9fcc0f95a6e748b0/src/auth/verifier.ts#L152">verifier.ts#L152</a>),
+        a <strong>mandatory <code>aud</code></strong> (closing audience confusion), and the
+        temporal claims within a clock tolerance.</li>
+      <li>The <strong>DPoP proof</strong> (RFC 9449): <code>typ=dpop+jwt</code>, asymmetric
+        <code>alg</code>, embedded public JWK, <code>htm</code>/<code>htu</code>/<code>iat</code>,
+        and the <code>cnf.jkt == jkt(proof&nbsp;JWK)</code> proof-of-possession binding.</li>
+      <li>On top, PSS keeps <strong>Solid-specific policy</strong> the library doesn't cover: the
+        <code>webid</code> claim extraction, an <code>azp</code>/<code>client_id</code>
+        authorized-party allow-list
+        (<a class="cite" href="https://github.com/jeswr/prod-solid-server/blob/a717ee6c72428f4f2bfac42e9fcc0f95a6e748b0/src/auth/verifier.ts#L180">verifier.ts#L180</a>),
+        and a <strong><code>jti</code> replay cache that fails <em>closed</em></strong> (a backend
+        outage returns 503, not an accept).</li>
+    </ul>
+    <p>
+      Finally a <strong>bidirectional WebID&harr;issuer check</strong>
+      (<a class="cite" href="https://github.com/jeswr/prod-solid-server/blob/a717ee6c72428f4f2bfac42e9fcc0f95a6e748b0/src/auth/verifier.ts#L420">verifier.ts#L420</a>):
+      the WebID's own profile must list the token's issuer via <code>solid:oidcIssuer</code>, so a
+      rogue issuer can't mint tokens for someone else's WebID. That profile fetch is
+      <strong>SSRF-guarded with DNS pinning</strong> — the host is resolved once, every record is
+      IP-classified (private / loopback / metadata ranges refused), and the fetch is pinned to
+      the validated address with redirects disabled
+      (<a class="cite" href="https://github.com/jeswr/prod-solid-server/blob/a717ee6c72428f4f2bfac42e9fcc0f95a6e748b0/src/auth/webidResolver.ts#L11">src/auth/webidResolver.ts#L11</a>).
+      Only once all of this passes does the request reach access control.
+    </p>
+
+    <!-- ============================ D3 ============================ -->
+    <h2 id="wac-internals">D3 &mdash; How access is enforced (WAC)</h2>
+    <p class="seealso">&larr; What the user sees: <a href="enduser.html#share-a-folder">Sharing a folder</a></p>
+    <p class="beat"><span class="beat-label">Scenario</span>
+      Ada shared the <em>Health</em> folder with Bex. When Bex opens a file <em>inside</em> it,
+      what actually says "yes"? Not the sharing app — the <strong>server</strong>, by reading an
+      access-control document.</p>
+
+    <p>
+      PSS enforces <strong>Web Access Control (WAC)</strong>: access rules live in
+      <code>.acl</code> documents (RDF), and the server resolves the effective one for a target by
+      walking the container hierarchy
+      (<a class="cite" href="https://github.com/jeswr/prod-solid-server/blob/a717ee6c72428f4f2bfac42e9fcc0f95a6e748b0/src/authz/wac.ts#L103"><code>effectiveModes</code>, src/authz/wac.ts#L103</a>):
+    </p>
+    <ol>
+      <li>If the resource has its <strong>own</strong> <code>.acl</code>, only its
+        <code>acl:accessTo</code> rules apply.</li>
+      <li>Otherwise the <strong>nearest ancestor container</strong> that has an ACL governs, via
+        its <code>acl:default</code> rules (child &rarr; root).</li>
+      <li>If <strong>no ACL exists anywhere</strong> up to the storage root, access is denied —
+        <strong>fail-closed</strong>. There is no union of ancestors and no fallback to listing
+        the S3 bucket.</li>
+    </ol>
+    <p>
+      Rules match a requester in three ways: a specific <code>acl:agent</code> (a WebID),
+      <code>acl:agentClass foaf:Agent</code> (public — everyone, incl. anonymous), or
+      <code>acl:agentClass acl:AuthenticatedAgent</code> (any logged-in WebID)
+      (<a class="cite" href="https://github.com/jeswr/prod-solid-server/blob/a717ee6c72428f4f2bfac42e9fcc0f95a6e748b0/src/authz/acl.ts#L117"><code>matchesAgent</code>, src/authz/acl.ts#L117</a>).
+      Two important limits, both deliberate and fail-closed in v1:
+      <code>acl:agentGroup</code> is <em>recognised but never matches</em> (group resolution is a
+      follow-up)
+      (<a class="cite" href="https://github.com/jeswr/prod-solid-server/blob/a717ee6c72428f4f2bfac42e9fcc0f95a6e748b0/src/authz/acl.ts#L41">acl.ts#L41</a>),
+      and <code>acl:origin</code> is not implemented at all — <strong>the server has no notion of
+      "which app"</strong>, only "which WebID" (a gap the extension fills; see D6).
+    </p>
+    <p>
+      Writing access rules is itself gated: any operation on an <code>.acl</code> resource
+      requires the <code>control</code> mode
+      (<a class="cite" href="https://github.com/jeswr/prod-solid-server/blob/a717ee6c72428f4f2bfac42e9fcc0f95a6e748b0/src/authz/mode.ts#L67">src/authz/mode.ts#L67</a>),
+      and a <code>POST</code> may not mint a child whose name ends in <code>.acl</code> — otherwise
+      an agent with only <code>append</code> on a container could author a sibling's ACL and
+      escalate
+      (<a class="cite" href="https://github.com/jeswr/prod-solid-server/blob/a717ee6c72428f4f2bfac42e9fcc0f95a6e748b0/src/authz/mode.ts#L57"><code>isAclChildName</code>, mode.ts#L57</a>).
+    </p>
+    <p>
+      A client learns its <em>own</em> permissions from the <strong><code>WAC-Allow</code></strong>
+      header on GET/HEAD, formatted
+      <code>user="&lt;modes&gt;",public="&lt;modes&gt;"</code> in canonical read/write/append/control
+      order
+      (<a class="cite" href="https://github.com/jeswr/prod-solid-server/blob/a717ee6c72428f4f2bfac42e9fcc0f95a6e748b0/src/authz/wacAllow.ts#L14">src/authz/wacAllow.ts#L14</a>).
+      A denial is <strong>401 when the requester is anonymous</strong> (so the client knows to
+      authenticate) and <strong>403 when authenticated</strong> but unauthorized, with
+      <code>WWW-Authenticate: Bearer scope="webid", DPoP scope="webid"</code>
+      (<a class="cite" href="https://github.com/jeswr/prod-solid-server/blob/a717ee6c72428f4f2bfac42e9fcc0f95a6e748b0/src/authz/wac.ts#L189">wac.ts#L189</a>).
+    </p>
+    <p class="note">
+      <strong>The one thing to hold onto:</strong> everything in D4 and D5 is
+      <em>authoring</em> — different UIs writing the <code>.acl</code> documents that <em>this</em>
+      resolver later reads. WAC is the only real enforcement on pod data.
+    </p>
+
+    <!-- ============================ D4 ============================ -->
+    <h2 id="access-management-internals">D4 &mdash; How the access-management tooling is implemented</h2>
+    <p class="seealso">&larr; What the user sees:
+      <a href="enduser.html#review-access">Reviewing access</a> &middot;
+      <a href="enduser.html#request-access">Approving a request</a> &middot;
+      <a href="enduser.html#revoke">Taking access back</a></p>
+    <p class="beat"><span class="beat-label">Scenario</span>
+      This is Ada's console for beats 3 and 4: reviewing who can see what, approving the clinic
+      app's request to <em>exactly</em> the files it resolves to, and later revoking it with a
+      receipt trail.</p>
+
+    <p>
+      <strong>Solid Access Manager</strong> is a standalone owner console that works entirely
+      against existing pod surfaces — <code>.acl</code> documents, type indexes, an
+      <code>ldp:inbox</code> — with <strong>no new server API</strong>. It implements Phase&nbsp;1
+      of the suite's access-management proposal
+      (<a class="cite" href="https://github.com/jeswr/full-solid-ecosystem/blob/69f39be13ca19d51dbf3c4de12012624055c8a1c/docs/design/access-management-proposal.md">full-solid-ecosystem/docs/design/access-management-proposal.md</a>).
+      Its security-critical rule: every ACL is read and written <em>only</em> through
+      <code>@solid/object</code>'s typed <code>AclResource</code>/<code>Authorization</code>
+      accessors — never hand-built triples.
+    </p>
+
+    <h3 id="reading-access">Reading who has access</h3>
+    <p>
+      A bounded breadth-first <strong>storage walk</strong> streams each node as it's discovered,
+      memoising ACL documents so an inherited subtree costs one read, not one per child
+      (<a class="cite" href="https://github.com/jeswr/solid-access-manager/blob/076bfd54ac30e3e242505cc11c38b76b3fa0f5b9/src/lib/storage-walk.ts#L63"><code>walkStorage</code>, src/lib/storage-walk.ts#L63</a>).
+      For each node it re-implements the <em>same</em> own-vs-ancestor resolution the server uses,
+      client-side
+      (<a class="cite" href="https://github.com/jeswr/solid-access-manager/blob/076bfd54ac30e3e242505cc11c38b76b3fa0f5b9/src/lib/acl.ts#L222"><code>readEffectiveAcl</code>, src/lib/acl.ts#L222</a>),
+      and projects the authorizations into <strong>by-resource</strong> ("what is shared, with
+      whom, which modes") and <strong>by-agent</strong> ("who can reach what") views, with public
+      and any-authenticated access surfaced as prominent pseudo-agents
+      (<a class="cite" href="https://github.com/jeswr/solid-access-manager/blob/076bfd54ac30e3e242505cc11c38b76b3fa0f5b9/src/lib/grants.ts#L66">src/lib/grants.ts#L66</a>).
+    </p>
+    <p>
+      <strong>Direct vs inherited</strong> is the <code>owned</code> flag on the effective ACL.
+      Getting inheritance exactly right needed care: <code>acl:default</code> governs a
+      container's <em>descendants</em>, not the container itself, so a default-only rule must not
+      count as access <em>on</em> that container
+      (<a class="cite" href="https://github.com/jeswr/solid-access-manager/blob/076bfd54ac30e3e242505cc11c38b76b3fa0f5b9/src/lib/acl.ts#L258"><code>entryAppliesTo</code>, acl.ts#L258</a>).
+      One upstream gap had to be worked around: <code>@solid/object</code>'s
+      <code>accessTo</code>/<code>default</code> accessors are single-valued, but WAC lets one
+      authorization name several targets — so the app ships a multi-valued
+      <code>ScopedAuthorization</code> extension
+      (<a class="cite" href="https://github.com/jeswr/solid-access-manager/blob/076bfd54ac30e3e242505cc11c38b76b3fa0f5b9/src/lib/acl.ts#L169">acl.ts#L169</a>).
+    </p>
+
+    <h3 id="cas-concurrency">The concurrency model (compare-and-set on <code>If-Match</code>)</h3>
+    <p>
+      A pod is a shared resource with no transactions, so every ACL edit is a
+      <strong>read &rarr; mutate &rarr; conditional write</strong>. The write is a
+      <code>PUT</code> guarded by <code>If-Match</code> with the ETag from the read; a
+      <code>412 Precondition Failed</code> means someone else changed it, so the app re-reads and
+      re-applies, giving up with a surfaced conflict after bounded retries
+      (<a class="cite" href="https://github.com/jeswr/solid-access-manager/blob/076bfd54ac30e3e242505cc11c38b76b3fa0f5b9/src/lib/acl.ts#L642"><code>updateAclWithRetry</code>, acl.ts#L642</a>).
+      Creating a fresh ACL uses the opposite guard, <code>If-None-Match: *</code> (create-only);
+      if two grants race to materialise the same ACL, the loser simply falls through to the update
+      path
+      (<a class="cite" href="https://github.com/jeswr/solid-access-manager/blob/076bfd54ac30e3e242505cc11c38b76b3fa0f5b9/src/lib/acl.ts#L669"><code>grantOnResource</code>, acl.ts#L669</a>).
+      The mutation callback is required to be <em>pure over the dataset</em> so it is safe to
+      re-apply on a fresh read.
+    </p>
+
+    <h3 id="shared-node-splitting">Shared-node splitting</h3>
+    <p>
+      An <code>acl:Authorization</code> is an indivisible RDF node that can name several agents and
+      several resources. So "change just Bex's access here" cannot blindly edit the node — that
+      would silently change everyone else on it. Before any per-agent or per-resource mutation the
+      app <strong>splits the node</strong>: it clones the authorization (copying every predicate),
+      moves the one resource onto the clone, and mutates only that
+      (<a class="cite" href="https://github.com/jeswr/solid-access-manager/blob/076bfd54ac30e3e242505cc11c38b76b3fa0f5b9/src/lib/acl.ts#L350"><code>detachResourceScope</code>, acl.ts#L350</a>).
+      Changing an agent's modes on a shared node splits the agent out into its own authorization
+      instead of editing in place
+      (<a class="cite" href="https://github.com/jeswr/solid-access-manager/blob/076bfd54ac30e3e242505cc11c38b76b3fa0f5b9/src/lib/acl.ts#L510"><code>setAgentModes</code>, acl.ts#L510</a>).
+    </p>
+    <p>
+      One honest edge: WAC cannot express "<code>acl:default</code> except this one resource", so
+      when a retained default subtree still covers the resource, the edit is unavoidably
+      <em>subtree-wide</em> — the app keeps that behaviour and documents it rather than faking a
+      split
+      (<a class="cite" href="https://github.com/jeswr/solid-access-manager/blob/076bfd54ac30e3e242505cc11c38b76b3fa0f5b9/docs/DECISIONS.md">DECISIONS D6/D7</a>).
+    </p>
+
+    <h3 id="lockout-guards">Self-lockout guards</h3>
+    <p>
+      The app authors ACLs, so its scariest failure mode is locking the owner out of her own
+      resource. Two predicates defend against it: one for Control held via a direct
+      <code>acl:agent</code> entry
+      (<a class="cite" href="https://github.com/jeswr/solid-access-manager/blob/076bfd54ac30e3e242505cc11c38b76b3fa0f5b9/src/lib/acl.ts#L268"><code>ownerHasControl</code>, acl.ts#L268</a>),
+      and a wider one that also counts Control coming through a class entry
+      (<a class="cite" href="https://github.com/jeswr/solid-access-manager/blob/076bfd54ac30e3e242505cc11c38b76b3fa0f5b9/src/lib/acl.ts#L294"><code>ownerRetainsAnyControl</code>, acl.ts#L294</a>).
+      Any edit that would strip the owner's last Control over the governing resource is refused
+      with a <code>LockoutError</code>
+      (<a class="cite" href="https://github.com/jeswr/solid-access-manager/blob/076bfd54ac30e3e242505cc11c38b76b3fa0f5b9/src/lib/acl.ts#L84">acl.ts#L84</a>).
+    </p>
+
+    <h3 id="materialise-on-grant">Materialise-on-grant</h3>
+    <p>
+      When Ada grants access on a resource that currently only <em>inherits</em> its ACL, the app
+      first builds the resource its own <code>.acl</code>, copying the applicable inherited entries
+      (retargeted at the resource, keeping <code>acl:default</code> on containers so descendants
+      still inherit) and always ensuring the owner's Control survives
+      (<a class="cite" href="https://github.com/jeswr/solid-access-manager/blob/076bfd54ac30e3e242505cc11c38b76b3fa0f5b9/src/lib/acl.ts#L621"><code>materializeOwnAcl</code>, acl.ts#L621</a>).
+      This mirrors how CSS-family servers treat an own ACL as fully replacing inheritance.
+    </p>
+
+    <h3 id="request-inbox">The access-request inbox</h3>
+    <p>
+      Beat&nbsp;2: the clinic app's request lands in Ada's pod. The app discovers her
+      <code>ldp:inbox</code> from her profile
+      (<a class="cite" href="https://github.com/jeswr/solid-access-manager/blob/076bfd54ac30e3e242505cc11c38b76b3fa0f5b9/src/lib/inbox.ts#L65"><code>discoverInbox</code>, src/lib/inbox.ts#L65</a>)
+      and parses each message <strong>leniently</strong> as an ODRL-shaped policy via
+      <code>@jeswr/solid-odrl</code>
+      (<a class="cite" href="https://github.com/jeswr/solid-access-manager/blob/076bfd54ac30e3e242505cc11c38b76b3fa0f5b9/src/lib/inbox.ts#L98">inbox.ts#L98</a>):
+      <code>odrl:assignee</code> &rarr; requester, actions &rarr; WAC modes, purpose/dateTime
+      constraints &rarr; purpose/expiry. Inbox contents are <strong>untrusted foreign RDF</strong>,
+      so every field read is guarded and only <code>http(s)</code> IRIs are kept; a malformed
+      message drops fields or is shown as unparseable, and never breaks the inbox
+      (<a class="cite" href="https://github.com/jeswr/solid-access-manager/blob/076bfd54ac30e3e242505cc11c38b76b3fa0f5b9/src/lib/inbox.ts#L83"><code>projectAccessRequest</code>, inbox.ts#L83</a>).
+    </p>
+    <p class="note">
+      Worth being precise: there is no <code>odrl:Request</code> type in the library —
+      <code>@jeswr/solid-odrl</code>'s policy subtypes are only <code>Set</code> /
+      <code>Offer</code> / <code>Agreement</code>
+      (<a class="cite" href="https://github.com/jeswr/solid-odrl/blob/b8fabc729c56245f4b63846261f1f06b6503f1c8/src/types.ts#L11">solid-odrl/src/types.ts#L11</a>).
+      "Access request" here is a <em>consumption convention</em> over a generic ODRL policy, read
+      leniently, not a distinct parsed shape.
+    </p>
+
+    <h3 id="approval-pipeline">The approve / deny pipeline (the security core)</h3>
+    <p>
+      This is the heart of the app, and it's a small state machine run entirely over the pod's own
+      compare-and-set primitive
+      (<a class="cite" href="https://github.com/jeswr/solid-access-manager/blob/076bfd54ac30e3e242505cc11c38b76b3fa0f5b9/src/lib/approval.ts#L410"><code>approveRequest</code>, src/lib/approval.ts#L410</a>):
+    </p>
+    <figure>
+      <svg viewBox="0 0 640 132" role="img" aria-labelledby="fsmtitle">
+        <title id="fsmtitle">Approval state machine: Pending to Approving to Approved, with a Denied branch</title>
+        <rect class="diagram-fill diagram-stroke" x="8" y="46" width="104" height="40" rx="8"/>
+        <text class="diagram-text" x="60" y="70" text-anchor="middle">Pending</text>
+        <rect class="diagram-accent" x="196" y="46" width="118" height="40" rx="8"/>
+        <text class="diagram-text" x="255" y="70" text-anchor="middle">Approving</text>
+        <rect class="diagram-fill diagram-stroke" x="418" y="46" width="110" height="40" rx="8"/>
+        <text class="diagram-text" x="473" y="70" text-anchor="middle">Approved</text>
+        <rect class="diagram-fill diagram-stroke" x="196" y="4" width="118" height="30" rx="8"/>
+        <text class="diagram-text" x="255" y="24" text-anchor="middle">Denied</text>
+        <line class="diagram-line" x1="112" y1="66" x2="192" y2="66" marker-end="url(#arr)"/>
+        <text class="diagram-text-soft" x="152" y="60" text-anchor="middle">CAS + snapshot</text>
+        <line class="diagram-line" x1="314" y1="66" x2="414" y2="66" marker-end="url(#arr)"/>
+        <text class="diagram-text-soft" x="364" y="60" text-anchor="middle">grant + ACLs, CAS</text>
+        <line class="diagram-line" x1="112" y1="56" x2="192" y2="26" marker-end="url(#arr)"/>
+        <text class="diagram-text-soft" x="150" y="30" text-anchor="middle">CAS</text>
+        <defs>
+          <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L6,3 L0,6 Z" fill="var(--text-faint)"/>
+          </marker>
+        </defs>
+      </svg>
+      <figcaption>The pipeline resolves targets once, pins them, then drives forward-only from the snapshot.</figcaption>
+    </figure>
+    <ol>
+      <li><strong>Resolve once.</strong> The requested data class is resolved to a
+        <strong>concrete target set exactly once</strong>, before anything is written — through
+        the type index, and <em>confined to the owner's storage</em> (an off-pod IRI can never
+        reach the ACL-write path — the confused-deputy guard)
+        (<a class="cite" href="https://github.com/jeswr/solid-access-manager/blob/076bfd54ac30e3e242505cc11c38b76b3fa0f5b9/src/lib/approval.ts#L114"><code>resolveTargets</code>, approval.ts#L114</a>).
+        Ada's consent screen shows exactly this set: "approving shares these N resources."</li>
+      <li><strong>Pin it.</strong> A <code>Pending &rarr; Approving</code> compare-and-set persists
+        the resolved set plus a deterministic
+        <code>grantId = sha256(requestId&nbsp;&#8741;&nbsp;targets&nbsp;&#8741;&nbsp;owner&nbsp;&#8741;&nbsp;schemaVersion)</code>
+        <em>into the request resource</em>, under <code>If-Match</code>
+        (<a class="cite" href="https://github.com/jeswr/solid-access-manager/blob/076bfd54ac30e3e242505cc11c38b76b3fa0f5b9/src/lib/approval.ts#L86"><code>deriveGrantId</code>, approval.ts#L86</a>).
+        A concurrent approval loses this CAS with a 412 and observes the winner — there can never
+        be two grants.</li>
+      <li><strong>Complete from the snapshot only.</strong> Then, never re-resolving: a create-only
+        grant record (an ODRL <code>Agreement</code>) and a DPV consent receipt are written at
+        <code>grantId</code>-derived IRIs (so retries hit the same IRIs and converge — already
+        exists = success), then the WAC is materialised on each pinned target, then a
+        <em>verified</em> <code>Approving &rarr; Approved</code> CAS
+        (<a class="cite" href="https://github.com/jeswr/solid-access-manager/blob/076bfd54ac30e3e242505cc11c38b76b3fa0f5b9/src/lib/approval.ts#L287"><code>completeFromSnapshot</code>, approval.ts#L287</a>).</li>
+    </ol>
+    <p>
+      Crash recovery resumes an orphaned <code>Approving</code> request <strong>from the stored
+      snapshot</strong> — user-confirmed, never an automatic sweep, and only after re-validating
+      that the targets are in-storage and the <code>grantId</code> recomputes from the stored tuple
+      (<a class="cite" href="https://github.com/jeswr/solid-access-manager/blob/076bfd54ac30e3e242505cc11c38b76b3fa0f5b9/src/lib/approval.ts#L445"><code>resumeApproval</code>, approval.ts#L445</a>).
+      Deny is a single CAS to <code>Denied</code> plus a <code>ConsentRefused</code> receipt
+      (<a class="cite" href="https://github.com/jeswr/solid-access-manager/blob/076bfd54ac30e3e242505cc11c38b76b3fa0f5b9/src/lib/approval.ts#L462"><code>denyRequest</code>, approval.ts#L462</a>).
+    </p>
+    <p class="flag">
+      <strong>Honest residual.</strong> The <code>grantId</code> is a hash, not a keyed MAC, so an
+      inbox that a requester can <em>rewrite</em> (rather than only append to) could carry a
+      self-consistent forged snapshot — which is exactly why resume is user-confirmed and shows the
+      pinned targets. The durable fix is an append-only inbox and, ultimately, the server-native
+      pipeline (D6). This is documented in the app's own decision record
+      (<a class="cite" href="https://github.com/jeswr/solid-access-manager/blob/076bfd54ac30e3e242505cc11c38b76b3fa0f5b9/docs/DECISIONS.md">DECISIONS D9</a>).
+    </p>
+
+    <h3 id="receipts-revocation">Consent receipts &amp; revocation</h3>
+    <p>
+      The audit trail is <strong>DPV 2.2</strong> consent records —
+      <code>dpv:ConsentRecord</code> with data subject, recipient, purpose, targets, and a
+      consent status of <code>ConsentGiven</code> / <code>ConsentRefused</code> /
+      <code>ConsentWithdrawn</code>
+      (<a class="cite" href="https://github.com/jeswr/solid-access-manager/blob/076bfd54ac30e3e242505cc11c38b76b3fa0f5b9/src/lib/records.ts#L136"><code>ConsentReceipt</code>, src/lib/records.ts#L136</a>),
+      written to an app-scoped area under the storage root.
+    </p>
+    <p>
+      Beat&nbsp;4: revoking a grant retracts <strong>exactly what the grant materialised, and no
+      more</strong> — only agent-scoped <code>acl:accessTo</code> entries in the pinned target's
+      own ACL whose mode set equals the grant's; manual shares with other modes, ancestor
+      <code>acl:default</code> entries, and public/authenticated entries are never the grant's to
+      revoke
+      (<a class="cite" href="https://github.com/jeswr/solid-access-manager/blob/076bfd54ac30e3e242505cc11c38b76b3fa0f5b9/src/lib/history.ts#L189"><code>retractGrantFromTarget</code>, src/lib/history.ts#L189</a>).
+      Then the grant record and its receipt are CAS-flipped to withdrawn
+      (<a class="cite" href="https://github.com/jeswr/solid-access-manager/blob/076bfd54ac30e3e242505cc11c38b76b3fa0f5b9/src/lib/history.ts#L230"><code>revokeGrant</code>, history.ts#L230</a>).
+    </p>
+    <p class="flag">
+      <strong>Revocation is eventually-consistent.</strong> Retracting the WAC policy does not
+      invalidate access tokens the recipient <em>already holds</em> until they expire (short-lived,
+      but non-zero). The app retracts policy and records; it does not claim instant revocation
+      (<a class="cite" href="https://github.com/jeswr/full-solid-ecosystem/blob/69f39be13ca19d51dbf3c4de12012624055c8a1c/docs/design/access-management-proposal.md">proposal &sect;6.1</a>).
+    </p>
+
+    <!-- ============================ D5 ============================ -->
+    <h2 id="extension-internals">D5 &mdash; The browser extension's third plane</h2>
+    <p class="seealso">&larr; What the user sees: <a href="enduser.html#one-login-many-apps">One login, many apps</a></p>
+    <p class="beat"><span class="beat-label">Scenario</span>
+      How does Bex's clinic app get a credential to talk to Ada's pod <em>at all</em> — without
+      Ada handing it a token, and without every app running its own login? The extension is one
+      answer.</p>
+
+    <p>
+      The <strong>Solid browser extension</strong> ("one live pod, many apps") signs the user in
+      once and injects a <code>window.solid</code> API — a DPoP-authenticated <code>fetch</code>,
+      the user's <code>webId</code>, and <code>login</code>/<code>logout</code> — into every page.
+      The credential boundary is enforced in the service worker, never in the page
+      (<a class="cite" href="https://github.com/theodi/solid-browser-extension/blob/69451b49b946c4fa898e7accf7579e211eab1d6d/src/inject/inject.ts#L58">solid-browser-extension/src/inject/inject.ts#L58</a>).
+      The access token lives in exactly one place — <code>chrome.storage.local</code>, reachable
+      only from the extension, never from a page
+      (<a class="cite" href="https://github.com/theodi/solid-browser-extension/blob/69451b49b946c4fa898e7accf7579e211eab1d6d/src/background/session-store.ts#L3">src/background/session-store.ts#L3</a>) —
+      and the DPoP private key is a <strong>non-extractable</strong> <code>CryptoKey</code>
+      persisted in IndexedDB, never exported to JWK
+      (<a class="cite" href="https://github.com/theodi/solid-browser-extension/blob/69451b49b946c4fa898e7accf7579e211eab1d6d/src/background/core/dpop-key-db.ts#L1">src/background/core/dpop-key-db.ts#L1</a>).
+      The page only ever receives a proxied <code>Response</code>; it never sees a token.
+    </p>
+    <p>Two fail-closed gates run on <em>every</em> proxied fetch:</p>
+    <ul>
+      <li><strong>Per-requesting-origin gate</strong> — "is the app at this origin allowed to drive
+        <code>window.solid</code> at all?" It requires the browser-attested
+        <code>sender.origin</code> and the page-stamped origin to <em>agree</em>, treats any
+        opaque / <code>null</code> / non-<code>http(s)</code> origin as no-origin, and default-denies
+        anything not in the granted set — all before any pod egress or cache hit
+        (<a class="cite" href="https://github.com/theodi/solid-browser-extension/blob/69451b49b946c4fa898e7accf7579e211eab1d6d/src/background/core/requesting-origin.ts#L1"><code>requesting-origin.ts</code></a>).</li>
+      <li><strong>Target-origin gate</strong> — "may the token be attached to <em>this</em> pod
+        URL?" The token rides only to the WebID / issuer / configured-pod origins, never a foreign
+        origin, never the token endpoint, never over cleartext
+        (<a class="cite" href="https://github.com/theodi/solid-browser-extension/blob/69451b49b946c4fa898e7accf7579e211eab1d6d/src/background/core/origin-policy.ts#L1"><code>origin-policy.ts</code></a>).</li>
+    </ul>
+    <p>
+      The extension holds <code>&lt;all_urls&gt;</code> host permission (a pod can be on any
+      origin), but that breadth is explicitly <em>not</em> the security boundary — the SW gates
+      are, and they run regardless of host permissions
+      (<a class="cite" href="https://github.com/theodi/solid-browser-extension/blob/69451b49b946c4fa898e7accf7579e211eab1d6d/docs/manifest-permissions.md#L34">docs/manifest-permissions.md#L34</a>).
+      The global <code>window.solid.fetch</code> patch is best-effort transparency with zero
+      security weight.
+    </p>
+    <p class="flag">
+      <strong>Not yet on <code>main</code>.</strong> Phase-0/1 (auth, <code>window.solid</code>,
+      the two gates above) is the shipped core. The <strong>per-data-class</strong> layer that
+      makes the clinic-app scenario fully concrete — a grant keyed by
+      <code>(origin, dataClass, modes, purpose, expiry)</code> whose substance is a
+      <strong>pinned, resolved target set</strong> (the same pinning idea as the app's snapshot),
+      with the <code>window.solid</code> access API
+      (<code>requestAccess</code>/<code>listGrants</code>/<code>revokeGrant</code>/<code>resolveClass</code>)
+      (<a class="cite" href="https://github.com/theodi/solid-browser-extension/blob/69451b49b946c4fa898e7accf7579e211eab1d6d/src/background/core/class-grant.ts#L1"><code>class-grant.ts</code></a>,
+      <a class="cite" href="https://github.com/theodi/solid-browser-extension/blob/69451b49b946c4fa898e7accf7579e211eab1d6d/src/background/core/class-resolve.ts#L1"><code>class-resolve.ts</code></a>)
+      and an unspoofable consent window rendered in the extension's own
+      <code>chrome-extension://</code> chrome (<code>textContent</code> only)
+      (<a class="cite" href="https://github.com/theodi/solid-browser-extension/blob/69451b49b946c4fa898e7accf7579e211eab1d6d/src/consent/consent.ts#L1"><code>consent.ts</code></a>)
+      lives on branch <code>feat/phase-2-class-grants</code> and is <strong>not merged</strong>;
+      the repo's own README still describes the core as auth-only. Class grants persist in
+      extension storage, not the pod (on-pod artifacts are a documented follow-up).
+    </p>
+
+    <!-- ============================ D6 ============================ -->
+    <h2 id="planes-compose">D6 &mdash; How the planes compose</h2>
+    <p class="seealso">&larr; What the user sees: <a href="enduser.html#when-things-look-wrong">When things look wrong</a></p>
+    <p class="beat"><span class="beat-label">Scenario</span>
+      Three different tools touched Ada's access — Pod Manager, the Access Manager, the extension —
+      but only one thing ever <em>enforced</em> it. Understanding which is which explains every
+      surprising behaviour.</p>
+
+    <figure>
+      <svg viewBox="0 0 640 250" role="img" aria-labelledby="planestitle">
+        <title id="planestitle">Authoring tools write ACLs; the server enforces them; the extension gates which app may use a credential</title>
+        <text class="diagram-text-soft" x="20" y="24">AUTHORING (write .acl)</text>
+        <rect class="diagram-fill diagram-stroke" x="20" y="34" width="160" height="44" rx="8"/>
+        <text class="diagram-text" x="100" y="61" text-anchor="middle">Pod Manager</text>
+        <rect class="diagram-fill diagram-stroke" x="20" y="90" width="160" height="44" rx="8"/>
+        <text class="diagram-text" x="100" y="117" text-anchor="middle">Access Manager</text>
+
+        <text class="diagram-text-soft" x="340" y="24">ENFORCEMENT (read .acl)</text>
+        <rect class="diagram-accent" x="340" y="52" width="180" height="60" rx="8"/>
+        <text class="diagram-text" x="430" y="80" text-anchor="middle">PSS server &mdash; WAC</text>
+        <text class="diagram-text-soft" x="430" y="98" text-anchor="middle">the only real gate</text>
+
+        <line class="diagram-line" x1="180" y1="56" x2="336" y2="76" marker-end="url(#a2)"/>
+        <line class="diagram-line" x1="180" y1="112" x2="336" y2="88" marker-end="url(#a2)"/>
+        <text class="diagram-text-soft" x="250" y="70" text-anchor="middle">.acl docs</text>
+
+        <text class="diagram-text-soft" x="20" y="176">CREDENTIAL-USE GATE (which app)</text>
+        <rect class="diagram-fill diagram-stroke" x="20" y="186" width="240" height="48" rx="8"/>
+        <text class="diagram-text" x="140" y="208" text-anchor="middle">Browser extension &mdash; SW</text>
+        <text class="diagram-text-soft" x="140" y="224" text-anchor="middle">per-origin / per-class, client-side</text>
+        <line class="diagram-line" x1="260" y1="210" x2="430" y2="114" marker-end="url(#a2)"/>
+        <text class="diagram-text-soft" x="370" y="180" text-anchor="middle">DPoP-authed fetch</text>
+        <defs>
+          <marker id="a2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L6,3 L0,6 Z" fill="var(--text-faint)"/>
+          </marker>
+        </defs>
+      </svg>
+      <figcaption>Two authoring tools, one enforcer, one credential-use gate.</figcaption>
+    </figure>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Plane</th><th>What it does</th><th>Enforces?</th><th>Revocation semantics</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Pod Manager sharing panel</td>
+            <td>Authors <code>.acl</code> for a single resource (per-agent/group/public).</td>
+            <td>No — writes policy.</td>
+            <td>ACL edit takes effect on the next server read.</td>
+          </tr>
+          <tr>
+            <td>Access Manager</td>
+            <td>Authors <code>.acl</code> across the pod; request inbox, receipts.</td>
+            <td>No — writes policy.</td>
+            <td>ACL edit + receipt flip; token-lifetime residual.</td>
+          </tr>
+          <tr>
+            <td>PSS server (WAC)</td>
+            <td>Reads the effective <code>.acl</code> and decides every request.</td>
+            <td><strong>Yes — the only enforcement.</strong></td>
+            <td>Instant for new tokens; existing tokens live to expiry.</td>
+          </tr>
+          <tr>
+            <td>Browser extension (SW)</td>
+            <td>Gates <em>which app</em> may use the user's credential.</td>
+            <td>Client-side, for credential use (not pod data).</td>
+            <td>Effective on the next request.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>
+      The key insight is the division of labour. WAC answers "which <strong>WebID</strong> may do
+      what" — it has no concept of "which app" (recall <code>acl:origin</code> is unimplemented,
+      D3). Per-<em>app</em> control is therefore something the server structurally cannot express,
+      so it lives client-side in the extension's service worker. And because that server-side gap
+      is real, a mismatch is possible: Pod Manager lets a user share with a <em>group</em>
+      (<code>acl:agentGroup</code>)
+      (<a class="cite" href="https://github.com/jeswr/solid-pod-manager/blob/72b494c293b06007ced5577df66490dc57c929b5/src/lib/resource-acl.ts#L233">solid-pod-manager/src/lib/resource-acl.ts#L233</a>),
+      but PSS's WAC <em>never matches</em> <code>acl:agentGroup</code> in v1
+      (<a class="cite" href="https://github.com/jeswr/prod-solid-server/blob/a717ee6c72428f4f2bfac42e9fcc0f95a6e748b0/src/authz/acl.ts#L41">prod-solid-server/src/authz/acl.ts#L41</a>) —
+      so a group share authored on a PSS pod is silently ineffective. Exactly the kind of
+      cross-plane seam this map exists to make visible.
+    </p>
+    <p>
+      <strong>Where this is heading.</strong> Phase&nbsp;4 of the proposal moves the approval
+      pipeline <em>into the server</em> as a native Authorization Agent
+      (<code>/.access/requests</code> + <code>/.access/grants</code>), which eliminates the
+      client-side integrity residual from D4 (the server owns request-state integrity). A
+      sign-off-gated implementation already exists on the PSS branch
+      <code>feat/access-requests</code>; the design is the proposal's phased plan
+      (<a class="cite" href="https://github.com/jeswr/full-solid-ecosystem/blob/69f39be13ca19d51dbf3c4de12012624055c8a1c/docs/design/access-management-proposal.md">proposal &sect;7.2</a>).
+    </p>
+
+    <!-- ============================ SOURCES ============================ -->
+    <h2 id="sources">Sources &amp; pinned commits</h2>
+    <p>
+      Every citation above is a permalink into one of these repositories, frozen at the commit
+      listed here. Re-verifying a claim means opening its link and reading the lines at that SHA.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Repository</th><th>Pinned commit</th></tr></thead>
+        <tbody>
+          <tr><td>jeswr/solid-access-manager</td><td><code>076bfd54ac30e3e242505cc11c38b76b3fa0f5b9</code></td></tr>
+          <tr><td>jeswr/prod-solid-server</td><td><code>a717ee6c72428f4f2bfac42e9fcc0f95a6e748b0</code></td></tr>
+          <tr><td>jeswr/solid-elements</td><td><code>f4f7a40c9cdc6854f0b45254f9632294f8810505</code></td></tr>
+          <tr><td>jeswr/solid-odrl</td><td><code>b8fabc729c56245f4b63846261f1f06b6503f1c8</code></td></tr>
+          <tr><td>jeswr/solid-session-restore</td><td><code>0be31ede651446b9155ae823db73ddc03238a292</code></td></tr>
+          <tr><td>jeswr/solid-pod-manager</td><td><code>72b494c293b06007ced5577df66490dc57c929b5</code> <span style="color:var(--text-faint)">(branch integration/feature-completeness)</span></td></tr>
+          <tr><td>jeswr/full-solid-ecosystem</td><td><code>69f39be13ca19d51dbf3c4de12012624055c8a1c</code></td></tr>
+          <tr><td>theodi/solid-browser-extension</td><td><code>69451b49b946c4fa898e7accf7579e211eab1d6d</code> <span style="color:var(--text-faint)">(branch feat/phase-2-class-grants)</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <footer class="site">
+    <p>
+      Part of the <a href="https://github.com/jeswr">@jeswr Solid app suite</a>. Text licensed
+      <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+      &middot; <a href="index.html">Overview</a> &middot;
+      <a href="enduser.html">For everyone</a>
+    </p>
+  </footer>
+</body>
+</html>

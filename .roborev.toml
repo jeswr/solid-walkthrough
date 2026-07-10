@@ -1,0 +1,9 @@
+# roborev config for jeswr/solid-walkthrough. Matches the suite standard.
+
+agent = "codex"
+model = "gpt-5.6-sol"
+
+review_min_severity = "low"
+
+reuse_review_session = true
+reuse_review_session_lookback = 5

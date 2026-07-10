@@ -1,0 +1,29 @@
+{
+  "$schema": "https://raw.githubusercontent.com/jeswr/full-solid-ecosystem/main/tracking/schema/suite.schema.json",
+  "id": "solid-walkthrough",
+  "kind": "docs",
+  "name": "Solid Walkthrough",
+  "repo": "https://github.com/jeswr/solid-walkthrough",
+  "category": "documentation",
+  "maturity": "prototype",
+  "visibility": "public",
+  "securityCritical": false,
+  "stack": {
+    "language": "html",
+    "runtime": "static",
+    "ui": "zero-dependency semantic HTML + one shared CSS file (theme-aware, no framework, no build step)",
+    "test": "node stdlib link-checker (scripts/check-links.mjs)",
+    "lint": "none"
+  },
+  "dependsOn": [
+    "solid-access-manager",
+    "solid-pod-manager",
+    "prod-solid-server",
+    "solid-browser-extension",
+    "solid-elements",
+    "solid-odrl",
+    "solid-session-restore",
+    "full-solid-ecosystem"
+  ],
+  "notes": "A pedagogy site telling one worked scenario twice: an end-user version (clicks) and a developer version (under the hood). The developer version is the missing architecture doc for the suite's access-management stack — every code claim is a SHA-pinned GitHub permalink, re-read against the pinned commit before being written. Zero-dependency static site (Vercel-served). Developer version + scaffold shipped; end-user full content + accuracy-verify + Vercel deploy are follow-ups."
+}

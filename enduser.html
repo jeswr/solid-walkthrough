@@ -1,0 +1,107 @@
+<!-- AUTHORED-BY Claude Fable 5 -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>For everyone — how to use your Solid pod (coming next)</title>
+  <meta name="description" content="A plain-language walkthrough of using a Solid pod: signing in, sharing, reviewing and revoking access. Section outline; full content coming next.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="topbar">
+    <span class="brand">Solid Walkthrough</span>
+    <nav>
+      <a href="index.html">Overview</a>
+      <a href="enduser.html">For everyone</a>
+      <a href="developer.html">Under the hood</a>
+    </nav>
+  </div>
+
+  <main class="page">
+    <p class="eyebrow">For everyone</p>
+    <h1>Using your pod, step by step</h1>
+    <p class="lede">
+      The plain-language half of the walkthrough. This is the section outline; the full,
+      screenshot-led content is being written next. Each section below is the everyday twin of a
+      technical section in the <a href="developer.html">under-the-hood version</a>.
+    </p>
+
+    <p class="note">
+      <strong>Coming next.</strong> The headings below are stable anchors so the under-the-hood
+      version can already link here. Each will get its clicks-and-screenshots walkthrough, grounded
+      in what Pod Manager, the Access Manager, and the browser extension actually do today.
+    </p>
+
+    <!-- ======== SCENARIO SPINE (duplicated verbatim from the landing page) ======== -->
+    <section class="scenario" aria-label="The worked scenario">
+      <p class="eyebrow">The story we follow</p>
+      <h2>Ada, Dr. Bex, and a health folder</h2>
+      <p>
+        <span class="who">Ada</span> keeps a <strong>Health</strong> folder in her pod — test
+        results, notes, a symptom diary.
+      </p>
+      <ol>
+        <li>She shares that folder with her doctor, <span class="who">Dr. Bex</span>.</li>
+        <li>Bex's <strong>clinic app</strong> asks for more — her whole <em>health data</em>, for
+          30 days, for a stated purpose.</li>
+        <li>Ada reviews the request, sees exactly which files it would touch, and approves only
+          that — with a receipt.</li>
+        <li>Later she revokes it; the receipt trail records that too.</li>
+      </ol>
+    </section>
+    <!-- ======== /SCENARIO SPINE ======== -->
+
+    <h2 id="what-is-a-pod">Your pod, your ID</h2>
+    <p>What a pod is (a private online space you own) and what a WebID is (a link that is your ID
+      card). <em>Full content coming next.</em></p>
+
+    <h2 id="sign-in">Signing in</h2>
+    <p>Pick a provider or paste your WebID, approve once, and stay signed in on your next visit.
+      <em>Full content coming next.</em>
+      &mdash; Under the hood: <a href="developer.html#sign-in-internals">Identity &amp; login</a>.</p>
+
+    <h2 id="share-a-folder">Sharing a folder</h2>
+    <p>Beat&nbsp;1 — Ada shares her Health folder with Dr. Bex from Pod Manager: add a person, pick
+      "can view" or "can edit", see who already has access. <em>Full content coming next.</em>
+      &mdash; Under the hood: <a href="developer.html#wac-internals">How access is enforced (WAC)</a>.</p>
+
+    <h2 id="review-access">Reviewing access</h2>
+    <p>Beat&nbsp;3a — the Access Manager's dashboard: what's shared, with whom, and in plain terms
+      (by thing and by person, with public access flagged). <em>Full content coming next.</em>
+      &mdash; Under the hood:
+      <a href="developer.html#access-management-internals">the access-management tooling</a>.</p>
+
+    <h2 id="request-access">Approving a request</h2>
+    <p>Beat&nbsp;3b — the clinic app's request in Ada's inbox; the approval screen shows exactly
+      which files it resolves to before she says yes. <em>Full content coming next.</em>
+      &mdash; Under the hood:
+      <a href="developer.html#approval-pipeline">the approve / deny pipeline</a>.</p>
+
+    <h2 id="one-login-many-apps">One login, many apps</h2>
+    <p>Beat&nbsp;2 — the browser extension: sign in once, and every website must ask before touching
+      your pod; you never hand out a password or token. <em>Full content coming next.</em>
+      &mdash; Under the hood: <a href="developer.html#extension-internals">the extension's third plane</a>.</p>
+
+    <h2 id="revoke">Taking access back</h2>
+    <p>Beat&nbsp;4 — revoke a grant in one click and keep the receipt; a note on why an app might
+      keep working for a few more minutes. <em>Full content coming next.</em>
+      &mdash; Under the hood:
+      <a href="developer.html#receipts-revocation">consent receipts &amp; revocation</a>.</p>
+
+    <h2 id="when-things-look-wrong">When things look wrong</h2>
+    <p>"Why can this person still open it?" (inherited access), "Sharing unavailable" (a different
+      permission system), and revocation timing. <em>Full content coming next.</em>
+      &mdash; Under the hood: <a href="developer.html#planes-compose">how the planes compose</a>.</p>
+  </main>
+
+  <footer class="site">
+    <p>
+      Part of the <a href="https://github.com/jeswr">@jeswr Solid app suite</a>. Text licensed
+      <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+      &middot; <a href="index.html">Overview</a> &middot;
+      <a href="developer.html">Under the hood</a>
+    </p>
+  </footer>
+</body>
+</html>

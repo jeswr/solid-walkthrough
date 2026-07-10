@@ -1,0 +1,258 @@
+/* AUTHORED-BY Claude Fable 5 */
+/* Shared, theme-aware styles for the Solid Walkthrough. Zero dependencies. */
+
+:root {
+  color-scheme: light dark;
+
+  --bg: #fbfaf8;
+  --bg-raised: #ffffff;
+  --bg-sunken: #f2efe9;
+  --text: #1e1c19;
+  --text-soft: #55504a;
+  --text-faint: #857f77;
+  --border: #e3ddd3;
+  --accent: #2f6f5e;         /* calm teal-green */
+  --accent-soft: #dcebe5;
+  --accent-text: #23594b;
+  --warn: #9a5b12;
+  --warn-soft: #f6ecd9;
+  --code-bg: #f2efe9;
+  --code-text: #364b44;
+  --link: #2f6f5e;
+  --shadow: 0 1px 2px rgba(30, 28, 25, 0.05), 0 4px 16px rgba(30, 28, 25, 0.04);
+  --radius: 10px;
+  --measure: 42rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14171a;
+    --bg-raised: #1b1f23;
+    --bg-sunken: #101316;
+    --text: #e7e3dc;
+    --text-soft: #b3ada4;
+    --text-faint: #7f7a72;
+    --border: #2b3036;
+    --accent: #6fc3a8;
+    --accent-soft: #1d2b28;
+    --accent-text: #8fd3ba;
+    --warn: #d9a441;
+    --warn-soft: #2a2312;
+    --code-bg: #10141a;
+    --code-text: #a9d8c8;
+    --link: #7fcdb2;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 20px rgba(0, 0, 0, 0.25);
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 17px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.page {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: 2.5rem 1.25rem 6rem;
+}
+
+.page--wide { max-width: 52rem; }
+
+/* ---- top bar ---- */
+.topbar {
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: 1rem 1.25rem 0;
+  display: flex;
+  gap: 1rem;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.topbar a { color: var(--text-soft); text-decoration: none; font-size: 0.9rem; }
+.topbar a:hover { color: var(--link); }
+.topbar .brand { font-weight: 650; color: var(--text); letter-spacing: -0.01em; }
+.topbar nav { display: flex; gap: 1.1rem; flex-wrap: wrap; }
+
+/* ---- headings ---- */
+h1, h2, h3, h4 { line-height: 1.25; letter-spacing: -0.015em; font-weight: 680; }
+h1 { font-size: 2.05rem; margin: 0.6rem 0 0.4rem; }
+h2 {
+  font-size: 1.45rem;
+  margin: 3rem 0 0.75rem;
+  padding-top: 1.4rem;
+  border-top: 1px solid var(--border);
+}
+h3 { font-size: 1.12rem; margin: 2rem 0 0.5rem; color: var(--text); }
+h4 { font-size: 0.98rem; margin: 1.4rem 0 0.35rem; color: var(--text-soft); }
+
+.lede { font-size: 1.2rem; color: var(--text-soft); margin: 0.5rem 0 1.75rem; }
+.eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--accent-text);
+  margin: 0;
+}
+
+p { margin: 0.85rem 0; }
+a { color: var(--link); text-underline-offset: 2px; }
+strong { font-weight: 660; color: var(--text); }
+
+ul, ol { padding-left: 1.3rem; }
+li { margin: 0.35rem 0; }
+
+hr { border: none; border-top: 1px solid var(--border); margin: 2.5rem 0; }
+
+/* ---- code ---- */
+code {
+  font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  font-size: 0.86em;
+  background: var(--code-bg);
+  color: var(--code-text);
+  padding: 0.1em 0.36em;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+}
+pre {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.9rem 1rem;
+  overflow-x: auto;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+pre code { background: none; border: none; padding: 0; font-size: inherit; }
+
+/* ---- scenario spine ---- */
+.scenario {
+  background: var(--accent-soft);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 1.1rem 1.25rem;
+  margin: 1.75rem 0;
+}
+.scenario h2, .scenario h3 { border: none; margin-top: 0; padding-top: 0; }
+.scenario p:last-child { margin-bottom: 0; }
+.scenario .who { font-weight: 660; color: var(--accent-text); }
+
+/* ---- beat callout (ties a section to a scenario moment) ---- */
+.beat {
+  display: block;
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
+  margin: 0.5rem 0 1.25rem;
+  font-size: 0.95rem;
+  color: var(--text-soft);
+}
+.beat .beat-label {
+  display: inline-block;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+  color: var(--accent-text);
+  margin-right: 0.5rem;
+}
+
+/* ---- "what the user sees" back-pointer ---- */
+.seealso {
+  font-size: 0.9rem;
+  color: var(--text-faint);
+  margin: 0.25rem 0 1rem;
+}
+.seealso a { color: var(--text-soft); }
+
+/* ---- cards / links on landing ---- */
+.cards { display: grid; gap: 1rem; grid-template-columns: 1fr 1fr; margin: 2rem 0; }
+@media (max-width: 34rem) { .cards { grid-template-columns: 1fr; } }
+.card {
+  display: block;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.2rem 1.25rem;
+  text-decoration: none;
+  color: var(--text);
+  box-shadow: var(--shadow);
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.card h3 { margin: 0 0 0.35rem; color: var(--accent-text); }
+.card p { margin: 0; color: var(--text-soft); font-size: 0.95rem; }
+
+/* ---- notes ---- */
+.note, .flag {
+  border-radius: var(--radius);
+  padding: 0.8rem 1rem;
+  margin: 1.25rem 0;
+  font-size: 0.95rem;
+}
+.note { background: var(--bg-sunken); border: 1px solid var(--border); }
+.flag { background: var(--warn-soft); border: 1px solid var(--warn); color: var(--text); }
+.flag strong { color: var(--warn); }
+
+/* ---- citations ---- */
+.cite {
+  font-size: 0.82rem;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  word-break: break-word;
+}
+.cites { margin: 0.5rem 0 0; padding-left: 1.1rem; }
+.cites li { margin: 0.15rem 0; color: var(--text-faint); }
+.cites a { color: var(--text-soft); }
+
+/* ---- table ---- */
+.table-wrap { overflow-x: auto; margin: 1.25rem 0; }
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+th, td { text-align: left; padding: 0.5rem 0.7rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { color: var(--text-soft); font-weight: 650; }
+
+/* ---- table of contents ---- */
+.toc {
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+  margin: 1.5rem 0 2.5rem;
+  font-size: 0.95rem;
+}
+.toc ol { margin: 0.3rem 0 0; }
+.toc a { color: var(--text-soft); text-decoration: none; }
+.toc a:hover { color: var(--link); text-decoration: underline; }
+
+/* ---- inline SVG diagrams ---- */
+figure { margin: 1.5rem 0; }
+figure svg { max-width: 100%; height: auto; display: block; }
+figcaption { font-size: 0.85rem; color: var(--text-faint); margin-top: 0.5rem; text-align: center; }
+.diagram-fill { fill: var(--bg-raised); }
+.diagram-stroke { stroke: var(--border); }
+.diagram-accent { fill: var(--accent-soft); stroke: var(--accent); }
+.diagram-text { fill: var(--text); font: 500 13px ui-sans-serif, system-ui, sans-serif; }
+.diagram-text-soft { fill: var(--text-soft); font: 400 11px ui-monospace, Menlo, monospace; }
+.diagram-line { stroke: var(--text-faint); stroke-width: 1.5; fill: none; }
+
+footer.site {
+  max-width: 52rem;
+  margin: 3rem auto 0;
+  padding: 1.5rem 1.25rem 3rem;
+  border-top: 1px solid var(--border);
+  color: var(--text-faint);
+  font-size: 0.85rem;
+}
+footer.site a { color: var(--text-soft); }

@@ -1,0 +1,16 @@
+{
+  "name": "solid-walkthrough",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A two-version walkthrough of the Solid ecosystem: a plain-language guide for everyone, and an under-the-hood developer guide pinned to the real @jeswr suite implementation.",
+  "type": "module",
+  "license": "CC-BY-4.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jeswr/solid-walkthrough.git"
+  },
+  "scripts": {
+    "check-links": "node scripts/check-links.mjs",
+    "gate": "node scripts/check-links.mjs"
+  }
+}

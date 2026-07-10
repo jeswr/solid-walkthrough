@@ -1,0 +1,127 @@
+<!-- AUTHORED-BY Claude Fable 5 -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How Solid works — a two-version walkthrough</title>
+  <meta name="description" content="A plain-language walkthrough of how the Solid ecosystem works, plus a developer's under-the-hood guide pinned to the real @jeswr suite implementation.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="topbar">
+    <span class="brand">Solid Walkthrough</span>
+    <nav>
+      <a href="index.html">Overview</a>
+      <a href="enduser.html">For everyone</a>
+      <a href="developer.html">Under the hood</a>
+    </nav>
+  </div>
+
+  <main class="page">
+    <p class="eyebrow">A two-version guide</p>
+    <h1>How the Solid ecosystem actually works</h1>
+    <p class="lede">
+      One story, told twice. The <strong>for-everyone</strong> version shows the clicks —
+      what a pod is, and how to share, review, and take back access. The
+      <strong>under-the-hood</strong> version lifts the lid on the same moments and maps them
+      to the real code in this Solid app suite.
+    </p>
+
+    <p>
+      Solid gives every person a <strong>pod</strong> — a private online space they own — and
+      lets many different apps read and write to it, only with permission. This suite builds
+      the pieces that make that real: a server that stores the data and enforces the rules, a
+      Pod Manager to browse it, an Access Manager to control who can see what, and a browser
+      extension so one sign-in works across every app. This guide walks through all of it
+      using a single, concrete story.
+    </p>
+
+    <!-- ======== SCENARIO SPINE (duplicated verbatim into each version) ======== -->
+    <section class="scenario" aria-label="The worked scenario">
+      <p class="eyebrow">The story we follow</p>
+      <h2>Ada, Dr. Bex, and a health folder</h2>
+      <p>
+        <span class="who">Ada</span> keeps a <strong>Health</strong> folder in her pod — test
+        results, notes, a symptom diary.
+      </p>
+      <ol>
+        <li>She wants her doctor, <span class="who">Dr. Bex</span>, to read that folder, so she
+          <strong>shares</strong> it with him.</li>
+        <li>Bex's <strong>clinic app</strong> then asks for more — it wants to read Ada's whole
+          <em>health data</em> for 30 days, for a specific purpose.</li>
+        <li>Ada <strong>reviews the request</strong> and sees exactly which files it would touch;
+          she <strong>approves only what it resolves to</strong>, and gets a receipt.</li>
+        <li>Weeks later she changes her mind and <strong>revokes</strong> the access — the receipt
+          trail records that too.</li>
+      </ol>
+      <p>
+        Every section in both versions is a beat of this story. In the for-everyone version you
+        see Ada's screen; in the under-the-hood version you see the access rules, the safety
+        checks, and the server decision underneath the very same click.
+      </p>
+    </section>
+    <!-- ======== /SCENARIO SPINE ======== -->
+
+    <div class="cards">
+      <a class="card" href="enduser.html">
+        <h3>For everyone &rarr;</h3>
+        <p>No jargon. What a pod is, and how to sign in, share a folder, review a request,
+          use the browser extension, and take access back.</p>
+      </a>
+      <a class="card" href="developer.html">
+        <h3>Under the hood &rarr;</h3>
+        <p>The same moments, mapped to real files: DPoP auth, WAC enforcement, and how the
+          access-management tooling is actually implemented.</p>
+      </a>
+    </div>
+
+    <h2 id="the-cast">The pieces of the suite</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Piece</th><th>What it is</th><th>Role in the story</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>The pod server</strong></td>
+            <td>Stores the files and <em>enforces</em> every access rule.</td>
+            <td>The only thing that actually decides yes/no when Bex opens a file.</td>
+          </tr>
+          <tr>
+            <td><strong>Pod Manager</strong></td>
+            <td>An app to browse your pod and share individual files/folders.</td>
+            <td>Where Ada shares the Health folder (beat&nbsp;1).</td>
+          </tr>
+          <tr>
+            <td><strong>Access Manager</strong></td>
+            <td>A console to see, review, grant, and revoke access in plain terms.</td>
+            <td>Where Ada reviews the request, approves, and later revokes (beats&nbsp;3&nbsp;&amp;&nbsp;4).</td>
+          </tr>
+          <tr>
+            <td><strong>Browser extension</strong></td>
+            <td>Signs you in once; every website must ask before touching your pod.</td>
+            <td>How the clinic app gets a credential at all, safely (beat&nbsp;2).</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="note">
+      <strong>An honesty note.</strong> The under-the-hood version pins every technical claim to
+      a specific file and line in the suite's source, frozen at a commit — and each claim was
+      re-read against that commit before it was written down. Where the story would describe
+      something that <em>isn't built yet</em>, it says so plainly rather than pretending.
+    </p>
+  </main>
+
+  <footer class="site">
+    <p>
+      Part of the <a href="https://github.com/jeswr">@jeswr Solid app suite</a>. Text licensed
+      <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+      &middot; <a href="enduser.html">For everyone</a> &middot;
+      <a href="developer.html">Under the hood</a>
+    </p>
+  </footer>
+</body>
+</html>
