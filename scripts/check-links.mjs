@@ -92,31 +92,28 @@ for (const [file, hrefs] of hrefsByFile) {
   }
 }
 
-// ---- 3. SCENARIO SPINE: PRESENT EXACTLY ONCE + BYTE-IDENTICAL ----
-// The two versions must tell the SAME story. A page "embeds the spine" if it either declares it
-// with the `SCENARIO SPINE` marker comment OR contains a `<section class="scenario">`. Every such
-// page MUST carry EXACTLY ONE well-formed spine section, and all spine sections must be
-// byte-for-byte identical. Requiring presence-once (not just comparing whatever matched) is what
-// makes a DROPPED, DUPLICATED, or RECLASSIFIED spine fail instead of silently passing — a page that
-// declares the spine but no longer has a `<section class="scenario">` (e.g. the class was changed)
-// yields zero sections and is a hard error.
-const SPINE_MARKER = /SCENARIO SPINE/;
+// ---- 3. SCENARIO SPINE: PRESENT EXACTLY ONCE + BYTE-IDENTICAL ON THE REQUIRED PAGES ----
+// The two versions must tell the SAME story. Rather than INFER which pages carry the spine (which
+// let a page silently drop it by also dropping the marker), the required set is EXPLICIT: each of
+// REQUIRED_SPINE_PAGES must contain EXACTLY ONE well-formed `<section class="scenario">…</section>`
+// block, and all of them must be byte-for-byte identical. Zero (dropped / renamed / reclassified),
+// or more than one (duplicated), on any required page is a hard error. Pages not in the list may
+// omit the spine freely.
+const REQUIRED_SPINE_PAGES = ["index.html", "developer.html", "enduser.html"];
 const SPINE_SECTION_G = /<section class="scenario"[\s\S]*?<\/section>/g;
 const spines = [];
-for (const file of htmlFiles) {
-  const html = readFileSync(join(root, file), "utf8");
-  const declares = SPINE_MARKER.test(html);
-  const sections = html.match(SPINE_SECTION_G) ?? [];
-  if (!declares && sections.length === 0) continue; // this page genuinely does not embed the spine
+for (const file of REQUIRED_SPINE_PAGES) {
+  if (!existsSync(join(root, file))) {
+    errors.push(`${file}: a REQUIRED_SPINE_PAGES page is missing entirely.`);
+    continue;
+  }
+  const sections = readFileSync(join(root, file), "utf8").match(SPINE_SECTION_G) ?? [];
   if (sections.length !== 1) {
     errors.push(
       `${file}: expected exactly one scenario-spine <section class="scenario"> block, found ` +
-      `${sections.length} (a missing, duplicated, or reclassified spine).`,
+      `${sections.length} (a dropped, renamed/reclassified, or duplicated spine on a required page).`,
     );
     continue;
-  }
-  if (!declares) {
-    errors.push(`${file}: scenario section present but its "SCENARIO SPINE" marker comment is missing.`);
   }
   spines.push({ file, block: sections[0] });
 }
